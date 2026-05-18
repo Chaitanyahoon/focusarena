@@ -30,13 +30,8 @@ export const shopService = {
     },
 
     buyItem: async (itemId: number): Promise<{ message: string }> => {
-        const response = await api.post<{ message: string }>(`/shop/buy/${itemId}`);
-        return response.data;
-    },
-
-    useItem: async (itemId: number): Promise<{ message: string }> => {
-        const response = await api.post<{ message: string }>(`/shop/use/${itemId}`);
-        return response.data;
+        const response = await api.post<{ message: string }>(`/shop/buy/${itemId}`)
+        return response.data
     },
 
     getOwnedThemes: async (): Promise<string[]> => {

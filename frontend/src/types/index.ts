@@ -48,7 +48,7 @@ export interface RegisterDto {
 
 export interface Task {
     id: number
-    taskId?: number // For compatibility with Gate entity response
+    taskId?: number
     userId: number
     title: string
     description?: string
@@ -63,6 +63,7 @@ export interface Task {
     recurrenceInterval?: number
     isGuildTask?: boolean
     guildRaidId?: number
+    estimatedTime?: number
 }
 
 export enum GuildRaidStatus {

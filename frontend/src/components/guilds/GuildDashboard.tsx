@@ -4,13 +4,12 @@ import { guildRaidAPI } from '../../services/api';
 import { GuildRaid, GuildRaidStatus } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from 'react-hot-toast';
-import { ArrowLeftOnRectangleIcon, UserGroupIcon, TrashIcon, XMarkIcon, ClipboardIcon, ShieldCheckIcon, PlayIcon, PlusCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftOnRectangleIcon, UserGroupIcon, TrashIcon, XMarkIcon, ClipboardIcon, ShieldCheckIcon, PlayIcon } from '@heroicons/react/24/outline';
 import GuildChat from './GuildChat';
 import ConfirmModal from '../ConfirmModal';
 import { Link } from 'react-router-dom';
 import GuildRaidSection from './raid/GuildRaidSection';
 import StartRaidModal from './raid/StartRaidModal';
-import AssignTaskModal from './raid/AssignTaskModal';
 import { useSignalR } from '../../hooks/useSignalR';
 
 interface Props {
@@ -28,7 +27,6 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
 
     // Raid Modals
     const [isStartRaidOpen, setIsStartRaidOpen] = useState(false);
-    const [isAssignTaskOpen, setIsAssignTaskOpen] = useState(false);
 
     const isLeader = guild?.leaderId === user?.id;
 
@@ -221,17 +219,6 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                 {activeRaid ? (
                     <div>
                         <GuildRaidSection raid={activeRaid} />
-                        {isLeader && activeRaid.status === GuildRaidStatus.Active && (
-                            <div className="mt-2 flex justify-end">
-                                <button
-                                    onClick={() => setIsAssignTaskOpen(true)}
-                                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-sm transition-all shadow-lg shadow-blue-900/20"
-                                >
-                                    <PlusCircleIcon className="w-5 h-5" />
-                                    ASSIGN PROJECT TASK
-                                </button>
-                            </div>
-                        )}
                     </div>
                 ) : (
                     isLeader ? (
@@ -375,15 +362,6 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                 onClose={() => setIsStartRaidOpen(false)}
                 onRaidStarted={loadGuild}
             />
-
-            {activeRaid && (
-                <AssignTaskModal
-                    isOpen={isAssignTaskOpen}
-                    onClose={() => setIsAssignTaskOpen(false)}
-                    raidId={activeRaid.id}
-                    members={guild.members}
-                />
-            )}
 
             {/* Confirm Modal */}
             <ConfirmModal

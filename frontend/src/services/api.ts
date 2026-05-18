@@ -199,6 +199,19 @@ export const friendAPI = {
 
 // Admin API
 export const adminAPI = {
+    getUsers: async (search: string = ''): Promise<any[]> => {
+        const response = await api.get(`/admin/users?search=${search}`)
+        return response.data
+    },
+
+    banUser: async (id: number): Promise<void> => {
+        await api.post(`/admin/ban/${id}`)
+    },
+
+    unbanUser: async (id: number): Promise<void> => {
+        await api.post(`/admin/unban/${id}`)
+    },
+
     getGuilds: async (search: string = ''): Promise<any[]> => {
         const response = await api.get(`/admin/guilds?search=${search}`)
         return response.data
@@ -213,6 +226,10 @@ export const adminAPI = {
     },
     createGlobalGate: async (data: { title: string; description: string; rank: number; deadline?: string; bossName?: string; type?: string }): Promise<void> => {
         await api.post('/gates/admin/create-global', data)
+    },
+
+    broadcast: async (message: string, type: string = 'info'): Promise<void> => {
+        await api.post('/admin/broadcast', { message, type })
     }
 }
 
@@ -223,17 +240,12 @@ export const guildRaidAPI = {
             const response = await api.get(`/guildraid/${guildId}/active`)
             return response.data
         } catch (error) {
-            return null // Return null if not found (404)
+            return null
         }
     },
 
     start: async (data: { title: string; description?: string; totalHP: number; bossName?: string }): Promise<any> => {
         const response = await api.post('/guildraid/start', data)
-        return response.data
-    },
-
-    assignTask: async (data: { raidId: number; targetUserId: number; title: string; description?: string; difficulty: number }): Promise<Task> => {
-        const response = await api.post('/guildraid/assign', data)
         return response.data
     }
 }

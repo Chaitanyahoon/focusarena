@@ -183,73 +183,27 @@ export default function Dashboard() {
                         <span className="text-[10px] text-blue-500/50 font-mono tracking-widest animate-pulse">LATEST DATA</span>
                     </h3>
 
-                    {/* HP / MP / XP BARS */}
-                    <div className="space-y-6 mb-10">
-                        <div>
-                            <div className="flex justify-between text-xs text-blue-300/70 mb-1 tracking-widest font-mono">
-                                <span>HP</span>
-                                <span>100%</span>
-                            </div>
-                            <div className="h-4 bg-gray-900/80 border border-gray-700/50 skew-x-[-15deg] overflow-hidden relative group">
-                                <div className="absolute inset-0 bg-red-900/20"></div>
-                                <div className="h-full bg-red-600 w-full shadow-[0_0_15px_rgba(220,38,38,0.6)] relative overflow-hidden">
-                                    <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent)] animate-[shimmer_2s_infinite]"></div>
-                                </div>
-                            </div>
+                    {/* XP BAR */}
+                    <div className="mb-10">
+                        <div className="flex justify-between text-xs text-blue-300/70 mb-1 tracking-widest font-mono">
+                            <span>XP</span>
+                            <span>{Math.round((user.xp / 100) * 100)}%</span>
                         </div>
-                        <div>
-                            <div className="flex justify-between text-xs text-blue-300/70 mb-1 tracking-widest font-mono">
-                                <span>MP</span>
-                                <span>100%</span>
-                            </div>
-                            <div className="h-4 bg-gray-900/80 border border-gray-700/50 skew-x-[-15deg] overflow-hidden relative">
-                                <div className="absolute inset-0 bg-blue-900/20"></div>
-                                <div className="h-full bg-blue-600 w-3/4 shadow-[0_0_15px_rgba(37,99,235,0.6)] relative overflow-hidden">
-                                    <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent)] animate-[shimmer_3s_infinite]"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div>
-                            <div className="flex justify-between text-xs text-blue-300/70 mb-1 tracking-widest font-mono">
-                                <span>XP</span>
-                                <span>{Math.round((user.xp / 100) * 100)}%</span>
-                            </div>
-                            <div className="h-2 bg-gray-900/80 border border-gray-700/50 relative overflow-hidden">
-                                <div
-                                    className="h-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] transition-all duration-1000 relative"
-                                    style={{ width: `${Math.min((user.xp / 100) * 100, 100)}%` }}
-                                >
-                                    <div className="absolute top-0 right-0 h-full w-1 bg-white shadow-[0_0_10px_white]"></div>
-                                </div>
+                        <div className="h-2 bg-gray-900/80 border border-gray-700/50 relative overflow-hidden">
+                            <div
+                                className="h-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] transition-all duration-1000 relative"
+                                style={{ width: `${Math.min((user.xp / 100) * 100, 100)}%` }}
+                            >
+                                <div className="absolute top-0 right-0 h-full w-1 bg-white shadow-[0_0_10px_white]"></div>
                             </div>
                         </div>
                     </div>
 
-                    {/* ATTRIBUTES GRID - Scaled by Level */}
-                    <div className="grid grid-cols-2 gap-x-8 gap-y-4 mb-10 opacity-90">
-                        <div className="flex justify-between items-center group hover:bg-red-500/5 px-3 py-1 -mx-3 rounded transition-colors border-b border-transparent hover:border-red-500/20">
-                            <span className="text-gray-400 font-display text-lg group-hover:text-red-400 transition-colors">STR</span>
-                            <span className="text-white text-xl font-bold font-mono tracking-wider">{10 + Math.floor(user.level * 1.5)}</span>
-                        </div>
-                        <div className="flex justify-between items-center group hover:bg-green-500/5 px-3 py-1 -mx-3 rounded transition-colors border-b border-transparent hover:border-green-500/20">
-                            <span className="text-gray-400 font-display text-lg group-hover:text-green-400 transition-colors">VIT</span>
-                            <span className="text-white text-xl font-bold font-mono tracking-wider">{10 + user.level}</span>
-                        </div>
-                        <div className="flex justify-between items-center group hover:bg-blue-500/5 px-3 py-1 -mx-3 rounded transition-colors border-b border-transparent hover:border-blue-500/20">
-                            <span className="text-gray-400 font-display text-lg group-hover:text-blue-400 transition-colors">AGI</span>
-                            <span className="text-white text-xl font-bold font-mono tracking-wider">{10 + Math.floor(user.level * 1.2)}</span>
-                        </div>
-                        <div className="flex justify-between items-center group hover:bg-purple-500/5 px-3 py-1 -mx-3 rounded transition-colors border-b border-transparent hover:border-purple-500/20">
-                            <span className="text-gray-400 font-display text-lg group-hover:text-purple-400 transition-colors">INT</span>
-                            <span className="text-white text-xl font-bold font-mono tracking-wider">{10 + Math.floor(user.level * 1.1)}</span>
-                        </div>
-                        <div className="flex justify-between items-center group hover:bg-yellow-500/5 px-3 py-1 -mx-3 rounded transition-colors border-b border-transparent hover:border-yellow-500/20">
-                            <span className="text-gray-400 font-display text-lg group-hover:text-yellow-400 transition-colors">SENSE</span>
-                            <span className="text-white text-xl font-bold font-mono tracking-wider">{10 + Math.floor(user.level * 1.3)}</span>
-                        </div>
-                        <div className="flex justify-between items-center border-t border-blue-500/20 pt-2 mt-2 bg-yellow-500/5 px-3 -mx-3 rounded">
-                            <span className="text-yellow-500/70 font-display text-lg tracking-widest">GOLD</span>
-                            <span className="text-yellow-400 text-xl font-bold animate-pulse font-mono tracking-wider drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]">{user.gold}</span>
+                    {/* GOLD DISPLAY */}
+                    <div className="mb-10 flex justify-center">
+                        <div className="bg-yellow-500/5 border border-yellow-500/20 px-6 py-3 rounded-lg">
+                            <span className="text-yellow-500/70 font-display text-sm tracking-widest">GOLD</span>
+                            <span className="text-yellow-400 text-2xl font-bold animate-pulse font-mono tracking-wider drop-shadow-[0_0_5px_rgba(250,204,21,0.5)] ml-3">{user.gold}</span>
                         </div>
                     </div>
 

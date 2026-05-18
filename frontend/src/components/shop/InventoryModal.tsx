@@ -32,16 +32,6 @@ export default function InventoryModal({ isOpen, onClose }: Props) {
         }
     }, [isOpen])
 
-    const handleUseItem = async (itemId: number) => {
-        try {
-            const response = await shopService.useItem(itemId)
-            toast.success(response.message || 'Item used successfully')
-            loadInventory() // Refresh after use
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to use item')
-        }
-    }
-
     return (
         <Transition appear show={isOpen} as={Fragment}>
             <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -115,14 +105,9 @@ export default function InventoryModal({ isOpen, onClose }: Props) {
                                                         <span className="text-xs text-gray-400">
                                                             Qty: <span className="text-white font-mono">{item.quantity}</span>
                                                         </span>
+                                                        <span className="text-xs text-gray-500 uppercase tracking-wider">{item.shopItem.type}</span>
                                                     </div>
                                                 </div>
-                                                <button
-                                                    onClick={() => handleUseItem(item.shopItemId)}
-                                                    className="shrink-0 px-3 py-1.5 bg-system-blue hover:bg-system-blue/80 text-black text-xs font-bold rounded uppercase tracking-wider transition-colors shadow-lg shadow-blue-900/20"
-                                                >
-                                                    USE
-                                                </button>
                                             </div>
                                         ))}
                                     </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { gateAPI, Gate, GateRank } from '../services/gate';
+import { api } from '../services/api';
 import { toast } from 'react-hot-toast';
 import CreateGateModal from '../components/gates/CreateGateModal';
 
@@ -21,6 +22,16 @@ export default function GatePage() {
             toast.error("Failed to load Gates.");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleProceduralGate = async () => {
+        try {
+            await api.post('/gates/procedural?rank=2');
+            toast.success("Anomaly Gate generated!");
+            loadGates();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || "Failed to generate Anomaly Gate.");
         }
     };
 
@@ -52,13 +63,22 @@ export default function GatePage() {
                         Select a Gate to begin your raid, Hunter.
                     </p>
                 </div>
-                <button
-                    onClick={() => setIsCreateOpen(true)}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded flex items-center gap-2 transition-all shadow-lg shadow-blue-900/20"
-                >
-                    <PlusIcon className="w-5 h-5" />
-                    CREATE GATE
-                </button>
+                <div className="flex gap-3">
+                    <button
+                        onClick={handleProceduralGate}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded flex items-center gap-2 transition-all shadow-lg shadow-purple-900/20"
+                    >
+                        <SparklesIcon className="w-5 h-5" />
+                        GENERATE ANOMALY
+                    </button>
+                    <button
+                        onClick={() => setIsCreateOpen(true)}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded flex items-center gap-2 transition-all shadow-lg shadow-blue-900/20"
+                    >
+                        <PlusIcon className="w-5 h-5" />
+                        CREATE GATE
+                    </button>
+                </div>
             </div>
 
             {/* Gate Grid */}

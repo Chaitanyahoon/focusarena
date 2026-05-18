@@ -10,6 +10,8 @@ export default function Quests() {
     const { user } = useAuthStore()
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [isCompleting, setIsCompleting] = useState<number | null>(null)
+    const [filterStatus, setFilterStatus] = useState<'all' | 'todo' | 'inprogress'>('all')
+    const [filterCategory, setFilterCategory] = useState<'all' | number>('all')
 
     // New Task Form State
     const [newTask, setNewTask] = useState<CreateTaskDto>({
@@ -68,9 +70,21 @@ export default function Quests() {
         }
     }
 
-    // Group tasks by status
-    const pendingTasks = tasks.filter(t => t.status !== TaskStatus.Done)
-    const completedTasks = tasks.filter(t => t.status === TaskStatus.Done)
+    // Group tasks by status with filters
+    const pendingTasks = tasks.filter(t => {
+        if (t.status === TaskStatus.Done) return false
+        if (filterStatus !== 'all') {
+            if (filterStatus === 'todo' && t.status !== TaskStatus.Todo) return false
+            if (filterStatus === 'inprogress' && t.status !== TaskStatus.InProgress) return false
+        }
+        if (filterCategory !== 'all' && t.category !== filterCategory) return false
+        return true
+    })
+    const completedTasks = tasks.filter(t => {
+        if (t.status !== TaskStatus.Done) return false
+        if (filterCategory !== 'all' && t.category !== filterCategory) return false
+        return true
+    })
 
     // render difficulty badge
     const renderDifficulty = (diff: TaskDifficulty) => {
@@ -103,10 +117,36 @@ export default function Quests() {
 
             {/* Main Quest List (Pending) */}
             <div className="mb-12">
-                <h2 className="text-xl text-red-500 font-display font-bold tracking-widest mb-6 flex items-center gap-2">
-                    <ExclamationTriangleIcon className="w-6 h-6" />
-                    CURRENT OBJECTIVES
-                </h2>
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 gap-4">
+                    <h2 className="text-xl text-red-500 font-display font-bold tracking-widest flex items-center gap-2">
+                        <ExclamationTriangleIcon className="w-6 h-6" />
+                        CURRENT OBJECTIVES
+                    </h2>
+
+                    <div className="flex gap-3">
+                        <select
+                            value={filterStatus}
+                            onChange={e => setFilterStatus(e.target.value as any)}
+                            className="bg-[#0a0f1e] border border-gray-700 text-gray-300 text-xs px-3 py-2 rounded focus:outline-none focus:border-blue-500"
+                        >
+                            <option value="all">ALL STATUS</option>
+                            <option value="todo">TO-DO</option>
+                            <option value="inprogress">IN PROGRESS</option>
+                        </select>
+                        <select
+                            value={filterCategory}
+                            onChange={e => setFilterCategory(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                            className="bg-[#0a0f1e] border border-gray-700 text-gray-300 text-xs px-3 py-2 rounded focus:outline-none focus:border-blue-500"
+                        >
+                            <option value="all">ALL CATEGORIES</option>
+                            <option value={TaskCategory.Work}>WORK</option>
+                            <option value={TaskCategory.Study}>STUDY</option>
+                            <option value={TaskCategory.Fitness}>FITNESS</option>
+                            <option value={TaskCategory.Personal}>PERSONAL</option>
+                            <option value={TaskCategory.Learning}>LEARNING</option>
+                        </select>
+                    </div>
+                </div>
 
                 {isLoading ? (
                     <div className="text-blue-500/50 font-mono animate-pulse">Scanning for quests...</div>
@@ -257,6 +297,7 @@ export default function Quests() {
                                         <option value={TaskCategory.Study}>STUDY</option>
                                         <option value={TaskCategory.Fitness}>FITNESS</option>
                                         <option value={TaskCategory.Personal}>PERSONAL</option>
+                                        <option value={TaskCategory.Learning}>LEARNING</option>
                                     </select>
                                 </div>
                             </div>

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { api } from '../services/api'
 import { useAuthStore } from '../stores/authStore'
 import {
     UsersIcon,
@@ -87,8 +86,8 @@ export default function AdminDashboard() {
     const fetchUsers = async () => {
         setIsLoading(true)
         try {
-            const response = await api.get<AdminUser[]>(`/admin/users?search=${search}`)
-            setUsers(response.data)
+            const data = await adminAPI.getUsers(search)
+            setUsers(data)
         } catch (error) {
             console.error("Failed to fetch users", error)
         } finally {
@@ -141,7 +140,7 @@ export default function AdminDashboard() {
     const handleBan = async (id: number) => {
         if (!window.confirm("Are you sure you want to BAN this user?")) return
         try {
-            await api.post(`/admin/ban/${id}`)
+            await adminAPI.banUser(id)
             setUsers(users.map(u => u.id === id ? { ...u, isBanned: true } : u))
         } catch (error) {
             console.error("Failed to ban user", error)
@@ -152,7 +151,7 @@ export default function AdminDashboard() {
     const handleUnban = async (id: number) => {
         if (!window.confirm("Unban this user?")) return
         try {
-            await api.post(`/admin/unban/${id}`)
+            await adminAPI.unbanUser(id)
             setUsers(users.map(u => u.id === id ? { ...u, isBanned: false } : u))
         } catch (error) {
             console.error("Failed to unban user", error)
@@ -229,10 +228,7 @@ export default function AdminDashboard() {
     const handleBroadcast = async () => {
         if (!broadcastMessage) return
         try {
-            await api.post('/admin/broadcast', {
-                message: broadcastMessage,
-                type: broadcastType
-            })
+            await adminAPI.broadcast(broadcastMessage, broadcastType)
             alert("Broadcast sent successfully!")
             setBroadcastMessage('')
         } catch (error) {
