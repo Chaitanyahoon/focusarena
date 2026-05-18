@@ -34,67 +34,39 @@ const ipcRenderer = (window as any).electron ? (window as any).electron.ipcRende
 const THEMES = [
     {
         name: 'Obsidian',
-        bg: 'bg-zinc-950/90',
-        border: 'border-zinc-800/50',
-        text: 'text-zinc-100',
-        textMuted: 'text-zinc-500',
         accent: 'zinc-100',
         accentClass: 'bg-zinc-100',
         accentText: 'text-zinc-100',
         accentBorder: 'border-zinc-100/40',
-        accentBorderHover: 'hover:border-zinc-100/40',
         accentSoft: 'bg-zinc-100/10',
-        hover: 'hover:bg-zinc-900',
-        active: 'bg-zinc-900',
-        shadow: 'shadow-zinc-950/50'
+        textAccent: 'text-black',
     },
     {
         name: 'Midnight',
-        bg: 'bg-slate-950/90',
-        border: 'border-slate-800/50',
-        text: 'text-slate-100',
-        textMuted: 'text-slate-500',
         accent: 'indigo-500',
         accentClass: 'bg-indigo-500',
         accentText: 'text-indigo-400',
         accentBorder: 'border-indigo-400/40',
-        accentBorderHover: 'hover:border-indigo-400/40',
         accentSoft: 'bg-indigo-500/10',
-        hover: 'hover:bg-slate-900',
-        active: 'bg-slate-900',
-        shadow: 'shadow-indigo-950/50'
+        textAccent: 'text-white',
     },
     {
         name: 'Forest',
-        bg: 'bg-stone-950/90',
-        border: 'border-stone-800/50',
-        text: 'text-stone-100',
-        textMuted: 'text-stone-500',
         accent: 'emerald-500',
         accentClass: 'bg-emerald-500',
         accentText: 'text-emerald-400',
         accentBorder: 'border-emerald-400/40',
-        accentBorderHover: 'hover:border-emerald-400/40',
         accentSoft: 'bg-emerald-500/10',
-        hover: 'hover:bg-stone-900',
-        active: 'bg-stone-900',
-        shadow: 'shadow-emerald-950/50'
+        textAccent: 'text-white',
     },
     {
         name: 'Crimson',
-        bg: 'bg-neutral-950/90',
-        border: 'border-neutral-800/50',
-        text: 'text-neutral-100',
-        textMuted: 'text-neutral-500',
         accent: 'rose-500',
         accentClass: 'bg-rose-500',
         accentText: 'text-rose-400',
         accentBorder: 'border-rose-400/40',
-        accentBorderHover: 'hover:border-rose-400/40',
         accentSoft: 'bg-rose-500/10',
-        hover: 'hover:bg-neutral-900',
-        active: 'bg-neutral-900',
-        shadow: 'shadow-rose-950/50'
+        textAccent: 'text-white',
     }
 ]
 
@@ -134,8 +106,8 @@ export default function Dashboard() {
             setTasks(taskData || [])
             setStats(statsData)
             fetchRank()
-        } catch (error) {
-            console.error("Failed to load data", error)
+        } catch {
+            // silent fail for offline
         }
     }
 
@@ -144,17 +116,15 @@ export default function Dashboard() {
             const global = await leaderboardAPI.getGlobal()
             const myRank = global.find(u => u.userId === user?.id)
             if (myRank) setUserRank(myRank.rank)
-        } catch (error) {}
+        } catch {}
     }
 
     const { secondsLeft, isRunning, mode, start, pause, reset, tick, toggleMode, totalSessions } = useTimerStore()
 
     useEffect(() => {
-        let interval: any
+        let interval: ReturnType<typeof setInterval>
         if (isRunning) {
-            interval = setInterval(() => {
-                tick()
-            }, 1000)
+            interval = setInterval(tick, 1000)
         }
         return () => clearInterval(interval)
     }, [isRunning, tick])
@@ -163,7 +133,6 @@ export default function Dashboard() {
         fetchTasks()
         ipcRenderer.send('resize-window', 320, 540)
 
-        // Listen for global toggle shortcut
         const unsubscribe = ipcRenderer.on('toggle-mini-mode', () => {
             toggleMiniMode()
         })
@@ -171,17 +140,13 @@ export default function Dashboard() {
         return () => {
             if (unsubscribe) unsubscribe()
         }
-    }, [isMiniMode]) 
+    }, [])
 
     const toggleMiniMode = () => {
         setIsMiniMode(prev => {
-            const nextMode = !prev
-            if (nextMode) {
-                ipcRenderer.send('resize-window', 140, 48)
-            } else {
-                ipcRenderer.send('resize-window', 320, 540)
-            }
-            return nextMode
+            const next = !prev
+            ipcRenderer.send('resize-window', next ? 140 : 320, next ? 48 : 540)
+            return next
         })
     }
 
@@ -209,8 +174,8 @@ export default function Dashboard() {
                 fetchTasks()
             }
             setNewItemTitle('')
-        } catch (error) {
-            console.error('Failed to save', error)
+        } catch {
+            // silent fail
         }
     }
 
@@ -218,20 +183,12 @@ export default function Dashboard() {
         try {
             const result = await taskAPI.complete(id)
             setTasks(prev => prev.filter(t => t.id !== id))
-            
-            // Handle Badge Unlock
-            if (result.badgesEarned && result.badgesEarned.length > 0) {
-                setNewBadge(result.badgesEarned[0].name)
-            }
-            
-            // Refresh stats to update progress ring and rank
+            if (result.badgesEarned?.length) setNewBadge(result.badgesEarned[0].name)
             const statsData = await analyticsAPI.getDashboardStats()
             setStats(statsData)
             fetchRank()
-        } catch (error) {
-            console.error('Failed complete', error)
-        }
-    }, [user])
+        } catch {}
+    }, [])
 
     const handleDelete = useCallback(async (id: number) => {
         try {
@@ -243,16 +200,31 @@ export default function Dashboard() {
                 await taskAPI.delete(id)
                 setTasks(prev => prev.filter(t => t.id !== id))
             }
-        } catch (error) {
-            console.error('Failed delete', error)
-        }
+        } catch {}
     }, [activeTab, localNotes])
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
     const filteredItems = activeTab === 'notes'
-        ? localNotes.map(n => ({ id: parseInt(n.id), title: n.text, category: 99 as TaskCategory, difficulty: 0, status: TaskStatus.Todo, xpReward: 0, createdAt: n.createdAt, description: undefined, completedAt: undefined, dueDate: undefined, recurrence: undefined, recurrenceInterval: undefined, isGuildTask: undefined, guildRaidId: undefined, taskId: undefined, userId: 0 }))
+        ? localNotes.map(n => ({
+            id: parseInt(n.id),
+            title: n.text,
+            category: 99 as TaskCategory,
+            difficulty: 0,
+            status: TaskStatus.Todo,
+            xpReward: 0,
+            createdAt: n.createdAt,
+            description: undefined,
+            completedAt: undefined,
+            dueDate: undefined,
+            recurrence: undefined,
+            recurrenceInterval: undefined,
+            isGuildTask: undefined,
+            guildRaidId: undefined,
+            taskId: undefined,
+            userId: 0,
+        }))
         : tasks.filter(t => {
             if (t.status === TaskStatus.Done && t.completedAt) {
                 const d = new Date(t.completedAt)
@@ -268,383 +240,341 @@ export default function Dashboard() {
     const sessionsToday = totalSessions
     const timerDuration = mode === 'focus' ? 25 * 60 : 5 * 60
     const timerProgress = 1 - secondsLeft / timerDuration
-
-    const progress = stats ? (stats.completedTasks / (stats.totalTasks || 1)) : 0
-    // SVG Circle properties
-    const strokeDasharray = 88 // 2 * PI * r (r=14) approx
+    const progress = stats ? stats.completedTasks / (stats.totalTasks || 1) : 0
+    const strokeDasharray = 88
 
     return (
         <div className="relative h-screen w-screen overflow-hidden bg-transparent">
-            {!isMiniMode && (
-                <>
-                    <div className="desktop-stage absolute inset-0">
-                        <div className="desktop-viewport" />
-                    </div>
-                    <div className="ambient-orb-desktop right-[8%] top-[4%] h-32 w-32 bg-white/18" />
-                    <div className="ambient-orb-desktop bottom-[6%] left-[14%] h-40 w-40 bg-indigo-500/24" />
-                </>
-            )}
-            <div className={`relative z-10 flex h-full w-full items-start justify-end ${isMiniMode ? 'p-1.5' : 'p-2'}`}>
+            <div className="relative z-10 flex h-full w-full items-center justify-center p-2">
                 <AnimatePresence mode="wait">
-                {isMiniMode ? (
-                    /* PILL MODE: 140x48 */
-                    <motion.div
-                        key="pill"
-                        layoutId="main-card"
-                        initial={{ opacity: 0, scale: 0.8, y: -10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.8, y: -10 }}
-                        transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
-                        onClick={toggleMiniMode}
-                        className={`desktop-shell h-[42px] w-[132px] rounded-full px-3 flex items-center justify-between app-drag-region cursor-pointer group ${isRunning ? 'timer-active' : ''}`}
-                    >
-                        <div className="flex flex-col items-start justify-center no-drag">
-                            <span className="text-[10px] font-bold text-white/40 group-hover:text-white/80 transition-colors uppercase tracking-widest leading-none">
-                                {mode === 'focus' ? 'Focus' : 'Break'}
-                            </span>
-                            <span className={`text-[11px] font-black tabular-nums transition-colors ${isRunning ? theme.accentText : 'text-white/60'}`}>
-                                {Math.floor(secondsLeft / 60)}:{(secondsLeft % 60).toString().padStart(2, '0')}
-                            </span>
-                        </div>
-
-                        <div className="relative flex items-center justify-center no-drag">
-                            {/* Circular Progress Ring */}
-                            <svg className="absolute w-8 h-8 -rotate-90">
-                                <circle
-                                    cx="16"
-                                    cy="16"
-                                    r="14"
-                                    className="stroke-white/10 fill-none"
-                                    strokeWidth="1.5"
-                                />
-                                <motion.circle
-                                    cx="16"
-                                    cy="16"
-                                    r="14"
-                                    className={`fill-none stroke-current ${theme.accentText}`}
-                                    strokeWidth="1.5"
-                                    strokeDasharray={strokeDasharray}
-                                    initial={{ strokeDashoffset: strokeDasharray }}
-                                    animate={{ strokeDashoffset: strokeDasharray - (strokeDasharray * progress) }}
-                                    transition={{ duration: 1.5, ease: "easeOut" }}
-                                    strokeLinecap="round"
-                                />
-                            </svg>
-                            
-                            <div className={`h-6 min-w-[24px] px-1.5 rounded-full ${theme.accentClass} flex items-center justify-center shadow-lg relative z-10`}>
-                                <span className={`text-[11px] font-black ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`}>
-                                    {todoCount}
-                                </span>
-                            </div>
-                            
-                            {/* Suble glow pulse if tasks exist */}
-                            {todoCount > 0 && (
-                                <div className={`absolute inset-0 rounded-full ${theme.accentClass} opacity-20 blur-md animate-pulse scale-110`} />
-                            )}
-                        </div>
-                        
-                        <div className="no-drag opacity-0 group-hover:opacity-100 transition-opacity">
-                            <ArrowsPointingOutIcon className="w-3 h-3 text-white/50" />
-                        </div>
-                    </motion.div>
-                ) : (
-                    /* EXPANDED MODE: 320x420 */
-                    <motion.div
-                        key="expanded"
-                        layoutId="main-card"
-                        initial={{ opacity: 0, scale: 0.95, y: -20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: -20 }}
-                        transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
-                        className={`desktop-shell w-[300px] h-[520px] rounded-[2rem] flex flex-col overflow-hidden box-border`}
-                    >
-                        {/* Settings Overlay */}
-                        <AnimatePresence>
-                            {showSettings && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: 20 }}
-                                    className="absolute inset-0 bg-black/80 backdrop-blur-xl z-[60] p-6 flex flex-col gap-6 overflow-y-auto custom-scrollbar"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="section-label">Palette Vault</h3>
-                                        <button onClick={() => setShowSettings(false)} className="p-2 hover:bg-white/10 rounded-full transition-colors no-drag">
-                                            <XMarkIcon className="w-5 h-5" />
-                                        </button>
-                                    </div>
-                                    <div className="grid grid-cols-1 gap-3">
-                                        <div className="command-card flex items-center justify-between rounded-2xl p-4 no-drag mb-2">
-                                            <div className="flex flex-col gap-0.5">
-                                                <span className="text-xs font-bold text-white">Stealth Mode</span>
-                                                <span className="text-[10px] text-white/40">Hide from taskbar in Pill mode</span>
-                                            </div>
-                                            <button 
-                                                onClick={() => setStealthMode(!stealthMode)}
-                                                className={`w-10 h-5 rounded-full relative transition-colors ${stealthMode ? theme.accentClass : 'bg-white/10'}`}
-                                            >
-                                                <motion.div 
-                                                    animate={{ x: stealthMode ? 22 : 2 }}
-                                                    className={`absolute top-1 w-3 h-3 rounded-full ${stealthMode ? (theme.name === 'Obsidian' ? 'bg-black' : 'bg-white') : 'bg-white/40'}`}
-                                                />
-                                            </button>
-                                        </div>
-
-                                        <h3 className="section-label mt-2 mb-1">Palettes</h3>
-                                        {THEMES.map(t => (
-                                            <button
-                                                key={t.name}
-                                                onClick={() => { setTheme(t); setShowSettings(false) }}
-                                                className={`command-card flex items-center justify-between rounded-2xl p-3 transition-all no-drag ${theme.name === t.name ? 'border-white/20 bg-white/5' : 'border-transparent'}`}
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-3 h-3 rounded-full ${t.accentClass}`} />
-                                                    <span className="text-xs font-bold">{t.name}</span>
-                                                </div>
-                                                {theme.name === t.name && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-
-                        {/* Top Header Bar */}
-                        <div className="h-12 flex-shrink-0 flex items-center justify-between px-6 app-drag-region">
-                            <div className="flex items-center gap-2 cursor-pointer no-drag group" onClick={toggleMiniMode}>
-                                <div className={`w-2.5 h-2.5 rounded-full ${theme.accentClass} ${todoCount > 0 ? 'animate-pulse' : ''} shadow-glow-accent`} />
-                                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-white/80 group-hover:text-white transition-colors">Arena</span>
-                            </div>
-                            <div className="flex items-center gap-1 no-drag">
-                                <button onClick={() => setShowLeaderboard(true)} className="p-2 text-white/30 hover:text-amber-400 hover:bg-amber-500/10 rounded-full transition-all">
-                                    <TrophyIcon className="w-4 h-4" />
-                                </button>
-                                <button onClick={() => setShowSettings(true)} className="p-2 text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all">
-                                    <SwatchIcon className="w-4 h-4" />
-                                </button>
-                                <button onClick={toggleMiniMode} className="p-2 text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all">
-                                    <ArrowsPointingInIcon className="w-4 h-4" />
-                                </button>
-                                <button onClick={() => ipcRenderer.send('quit-app')} className="p-2 text-white/30 hover:text-red-400 hover:bg-red-500/10 rounded-full transition-all">
-                                    <XMarkIcon className="w-4 h-4" />
-                                </button>
-                                <button onClick={logout} className="p-2 text-white/30 hover:text-white hover:bg-white/5 rounded-full transition-all">
-                                    <ArrowRightOnRectangleIcon className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* User Prestige Hub */}
-                        <div className="px-6 mb-2 no-drag">
-                            <div className="command-card flex items-center gap-2 rounded-3xl p-3 relative overflow-hidden group">
-                                <div className="absolute inset-0 bg-white/[0.01] -z-10 group-hover:bg-white/[0.04] transition-colors" />
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                <div className={`w-9 h-9 rounded-2xl ${theme.accentClass} flex items-center justify-center shadow-glow-accent opacity-80`}>
-                                    <SparklesIcon className={`w-5 h-5 ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`} />
-                                </div>
-                                <div className="flex flex-col min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-white/80 text-[11px] font-black tracking-tight truncate">{user?.name || 'Hunter'}</span>
-                                            <div className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/5">
-                                                <span className="text-[8px] font-black text-white/40 uppercase">Lv.{user?.level || 1}</span>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="text-[10px] text-white/30 font-bold tabular-nums">#{userRank} Rank</span>
-                                            <div className="w-[1px] h-2 bg-white/5" />
-                                            <span className="text-[10px] text-white/30 font-bold tabular-nums">{user?.xp || 0} XP</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className={`rounded-2xl border px-2.5 py-2 text-right ${theme.accentSoft} ${theme.accentBorder}`}>
-                                    <div className={`text-[9px] font-black uppercase tracking-[0.18em] ${theme.accentText}`}>Open</div>
-                                    <div className="text-sm font-black text-white tabular-nums">{todoCount}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="px-6 pb-2 no-drag">
-                            <div className="command-card rounded-[1.5rem] p-4">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <div className="section-label">Today&apos;s run</div>
-                                        <h2 className="mt-2 text-[16px] font-black tracking-tight text-white">
-                                            {nextTask ? nextTask.title : activeTab === 'notes' ? 'Log the next idea.' : 'No active quests queued.'}
-                                        </h2>
-                                        <p className="mt-1 text-[10px] leading-5 text-white/38">
-                                            {nextTask
-                                                ? `Next best action is already chosen. Clear it before the window closes.`
-                                                : activeTasks.length === 0
-                                                    ? 'Add one task to keep the desktop client useful as a daily cockpit.'
-                                                    : 'Capture a note or reset the session state before leaving.'}
-                                        </p>
-                                    </div>
-                                    <div className={`rounded-2xl px-3 py-2 text-right ${theme.accentSoft} border ${theme.accentBorder}`}>
-                                        <div className={`text-[9px] font-black uppercase tracking-[0.18em] ${theme.accentText}`}>Open</div>
-                                        <div className="text-lg font-black text-white">{todoCount}</div>
-                                    </div>
-                                </div>
-                                <div className="mt-4 grid grid-cols-3 gap-2">
-                                    <div className="rounded-2xl border border-white/6 bg-black/20 px-3 py-2.5">
-                                        <div className="section-label">Streak</div>
-                                        <div className="mt-1 text-sm font-black text-white tabular-nums">{stats?.currentStreak ?? user?.streakCount ?? 0}</div>
-                                    </div>
-                                    <div className="rounded-2xl border border-white/6 bg-black/20 px-3 py-2.5">
-                                        <div className="section-label">Sessions</div>
-                                        <div className="mt-1 text-sm font-black text-white tabular-nums">{sessionsToday}</div>
-                                    </div>
-                                    <div className="rounded-2xl border border-white/6 bg-black/20 px-3 py-2.5">
-                                        <div className="section-label">Focus</div>
-                                        <div className="mt-1 text-sm font-black text-white tabular-nums">{Math.round(timerProgress * 100)}%</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Focus Hub (Timer Section) */}
-                        <div className="px-6 py-2 no-drag flex flex-col gap-2">
-                            <div className="flex items-center justify-between">
-                                <div className="flex flex-col">
-                                    <button 
-                                        onClick={toggleMode}
-                                        className="text-[9px] font-black uppercase tracking-[0.2em] text-white/30 hover:text-white transition-colors text-left no-drag"
-                                    >
-                                        {mode === 'focus' ? 'Deep Work' : 'Refuel Break'}
-                                    </button>
-                                    <h2 className={`text-2xl font-black tabular-nums ${isRunning ? theme.accentText : 'text-white/90'}`}>
+                    {isMiniMode ? (
+                        <motion.div
+                            key="pill"
+                            layoutId="main-card"
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.8 }}
+                            transition={{ duration: 0.3, type: 'spring', stiffness: 200, damping: 20 }}
+                            onClick={toggleMiniMode}
+                            className={`desktop-shell h-[42px] w-[132px] cursor-pointer rounded-full px-3 app-drag-region group ${isRunning ? 'timer-active' : ''}`}
+                        >
+                            <div className="flex h-full w-full items-center justify-between">
+                                <div className="flex flex-col items-start justify-center no-drag">
+                                    <span className="text-[9px] font-bold uppercase tracking-widest text-white/40 transition-colors group-hover:text-white/80">
+                                        {mode === 'focus' ? 'Focus' : 'Break'}
+                                    </span>
+                                    <span className={`text-[11px] font-black tabular-nums transition-colors ${isRunning ? theme.accentText : 'text-white/60'}`}>
                                         {Math.floor(secondsLeft / 60)}:{(secondsLeft % 60).toString().padStart(2, '0')}
-                                    </h2>
+                                    </span>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <button 
-                                        onClick={reset}
-                                        className="p-2.5 rounded-2xl glass-light hover:bg-white/10 text-white/40 hover:text-white transition-all"
-                                        title="Reset"
-                                    >
-                                        <ArrowPathIcon className="w-4 h-4" />
-                                    </button>
-                                    <button 
-                                        onClick={isRunning ? pause : start}
-                                        className={`p-3 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 ${isRunning ? 'bg-white/10 text-white' : `${theme.accentClass} ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`}`}
-                                    >
-                                        {isRunning ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5" />}
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            {/* Progress Bar */}
-                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <motion.div 
-                                    className={`h-full ${theme.accentClass}`}
-                                    initial={false}
-                                    animate={{ width: `${timerProgress * 100}%` }}
-                                    transition={{ duration: 1, ease: "linear" }}
-                                />
-                            </div>
-                        </div>
 
-                        {/* Custom Tabs */}
-                        <div className="px-6 pb-2 no-drag">
-                            <div className="flex bg-white/5 rounded-2xl p-1 relative">
-                                <motion.div
-                                    layoutId="tab-bg"
-                                    className="absolute inset-1 bg-white/10 rounded-xl shadow-sm"
-                                    initial={false}
-                                    animate={{ x: activeTab === 'quests' ? 0 : '100%' }}
-                                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                                    style={{ width: 'calc(50% - 4px)' }}
-                                />
-                                <button
-                                    onClick={() => setActiveTab('quests')}
-                                    className={`flex-1 py-2 text-[10px] font-black uppercase tracking-[0.1em] relative z-10 transition-colors ${activeTab === 'quests' ? 'text-white' : 'text-white/30'}`}
-                                >
-                                    Quests
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('notes')}
-                                    className={`flex-1 py-2 text-[10px] font-black uppercase tracking-[0.1em] relative z-10 transition-colors ${activeTab === 'notes' ? 'text-white' : 'text-white/30'}`}
-                                >
-                                    Logs
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Main Content Area */}
-                        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-2 no-drag">
-                            <AnimatePresence mode="popLayout">
-                                {filteredItems.length === 0 ? (
-                                    <motion.div
-                                        initial={{ opacity: 0, scale: 0.9 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                    className="h-full flex flex-col items-center justify-center gap-4 text-white/20 select-none pb-8"
-                                    >
-                                        <div className="command-card flex h-16 w-16 items-center justify-center rounded-full border-dashed">
-                                            <div className="h-2.5 w-2.5 rotate-45 rounded-sm bg-white/25" />
-                                        </div>
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-center">
-                                            {activeTab === 'quests' ? 'No contracts queued' : 'No notes captured'}
-                                        </p>
-                                    </motion.div>
-                                ) : (
-                                    <div className={activeTab === 'notes' ? 'columns-1 gap-2' : 'flex flex-col gap-1'}>
-                                        {filteredItems.map((item, i) => (
-                                            activeTab === 'notes' ? (
-                                                <NoteItem
-                                                    key={item.id}
-                                                    item={item}
-                                                    theme={theme}
-                                                    onDelete={handleDelete}
-                                                    index={i}
-                                                />
-                                            ) : (
-                                                <TaskItem
-                                                    key={item.id}
-                                                    item={item}
-                                                    theme={theme}
-                                                    onComplete={handleComplete}
-                                                    onDelete={handleDelete}
-                                                />
-                                            )
-                                        ))}
+                                <div className="relative flex items-center justify-center no-drag">
+                                    <svg className="absolute h-8 w-8 -rotate-90">
+                                        <circle cx="16" cy="16" r="14" className="stroke-white/10 fill-none" strokeWidth="1.5" />
+                                        <motion.circle
+                                            cx="16" cy="16" r="14"
+                                            className={`fill-none stroke-current ${theme.accentText}`}
+                                            strokeWidth="1.5"
+                                            strokeDasharray={strokeDasharray}
+                                            initial={{ strokeDashoffset: strokeDasharray }}
+                                            animate={{ strokeDashoffset: strokeDasharray - strokeDasharray * progress }}
+                                            transition={{ duration: 1.5, ease: 'easeOut' }}
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                    <div className={`relative z-10 flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5 ${theme.accentClass} shadow-lg`}>
+                                        <span className={`text-[11px] font-black ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`}>
+                                            {todoCount}
+                                        </span>
                                     </div>
+                                    {todoCount > 0 && (
+                                        <div className={`absolute inset-0 rounded-full ${theme.accentClass} animate-pulse blur-md scale-110 opacity-20`} />
+                                    )}
+                                </div>
+
+                                <div className="no-drag opacity-0 transition-opacity group-hover:opacity-100">
+                                    <ArrowsPointingOutIcon className="h-3 w-3 text-white/50" />
+                                </div>
+                            </div>
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="expanded"
+                            layoutId="main-card"
+                            initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                            transition={{ duration: 0.3, type: 'spring', stiffness: 200, damping: 20 }}
+                            className="desktop-shell flex h-[520px] w-[300px] flex-col overflow-hidden rounded-3xl"
+                        >
+                            {/* Settings Overlay */}
+                            <AnimatePresence>
+                                {showSettings && (
+                                    <motion.div
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0 }}
+                                        className="absolute inset-0 z-50 flex flex-col gap-4 bg-black/80 p-5 backdrop-blur-xl"
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <h3 className="section-label">Palette Vault</h3>
+                                            <button onClick={() => setShowSettings(false)} className="rounded-full p-2 transition-colors hover:bg-white/10 no-drag">
+                                                <XMarkIcon className="h-5 w-5" />
+                                            </button>
+                                        </div>
+                                        <div className="flex flex-col gap-2">
+                                            <div className="command-card flex items-center justify-between rounded-2xl p-3 no-drag">
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-xs font-bold text-white">Stealth Mode</span>
+                                                    <span className="text-[10px] text-white/40">Hide from taskbar in Pill mode</span>
+                                                </div>
+                                                <button
+                                                    onClick={() => setStealthMode(!stealthMode)}
+                                                    className={`relative h-5 w-10 rounded-full transition-colors ${stealthMode ? theme.accentClass : 'bg-white/10'}`}
+                                                >
+                                                    <motion.div
+                                                        animate={{ x: stealthMode ? 22 : 2 }}
+                                                        className={`absolute top-1 h-3 w-3 rounded-full ${stealthMode ? (theme.name === 'Obsidian' ? 'bg-black' : 'bg-white') : 'bg-white/40'}`}
+                                                    />
+                                                </button>
+                                            </div>
+                                            <h3 className="section-label mt-1">Palettes</h3>
+                                            {THEMES.map(t => (
+                                                <button
+                                                    key={t.name}
+                                                    onClick={() => { setTheme(t); setShowSettings(false) }}
+                                                    className={`command-card flex items-center justify-between rounded-2xl p-2.5 transition-all no-drag ${theme.name === t.name ? 'border-white/20 bg-white/5' : 'border-transparent'}`}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`h-3 w-3 rounded-full ${t.accentClass}`} />
+                                                        <span className="text-xs font-bold">{t.name}</span>
+                                                    </div>
+                                                    {theme.name === t.name && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </motion.div>
                                 )}
                             </AnimatePresence>
-                        </div>
 
-                        {/* Dynamic Footer Input */}
-                        <div className="p-6 pt-2 no-drag mt-auto">
-                            <form onSubmit={handleAddItem} className="relative group">
-                                <div className="absolute inset-0 bg-white/5 rounded-2xl group-focus-within:bg-white/10 transition-colors border border-white/5" />
-                                <input
-                                    type="text"
-                                    value={newItemTitle}
-                                    onChange={e => setNewItemTitle(e.target.value)}
-                                    placeholder={activeTab === 'quests' ? "Add a new quest..." : "Log a thought..."}
-                                    className="w-full bg-transparent text-xs text-white py-3.5 px-5 outline-none placeholder:text-white/20 relative z-10 font-medium"
-                                />
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 z-10 opacity-0 group-focus-within:opacity-100 transition-opacity">
-                                    <button type="submit" className={`p-1.5 rounded-lg ${theme.accentClass} text-black shadow-lg`}>
-                                        <PlusIcon className="w-3.5 h-3.5" />
+                            {/* Header */}
+                            <div className="flex h-11 shrink-0 items-center justify-between px-5 app-drag-region">
+                                <div className="flex items-center gap-2 cursor-pointer no-drag group" onClick={toggleMiniMode}>
+                                    <div className={`h-2 w-2 rounded-full ${theme.accentClass} ${todoCount > 0 ? 'animate-pulse' : ''}`} />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80 transition-colors group-hover:text-white">Arena</span>
+                                </div>
+                                <div className="flex items-center gap-0.5 no-drag">
+                                    <button onClick={() => setShowLeaderboard(true)} className="rounded-full p-1.5 text-white/30 transition-all hover:bg-amber-500/10 hover:text-amber-400">
+                                        <TrophyIcon className="h-4 w-4" />
+                                    </button>
+                                    <button onClick={() => setShowSettings(true)} className="rounded-full p-1.5 text-white/30 transition-all hover:bg-white/5 hover:text-white">
+                                        <SwatchIcon className="h-4 w-4" />
+                                    </button>
+                                    <button onClick={toggleMiniMode} className="rounded-full p-1.5 text-white/30 transition-all hover:bg-white/5 hover:text-white">
+                                        <ArrowsPointingInIcon className="h-4 w-4" />
+                                    </button>
+                                    <button onClick={() => ipcRenderer.send('quit-app')} className="rounded-full p-1.5 text-white/30 transition-all hover:bg-red-500/10 hover:text-red-400">
+                                        <XMarkIcon className="h-4 w-4" />
+                                    </button>
+                                    <button onClick={logout} className="rounded-full p-1.5 text-white/30 transition-all hover:bg-white/5 hover:text-white">
+                                        <ArrowRightOnRectangleIcon className="h-4 w-4" />
                                     </button>
                                 </div>
-                            </form>
-                        </div>
-                    </motion.div>
-                )}
+                            </div>
+
+                            {/* User Card */}
+                            <div className="px-4 pb-2 no-drag">
+                                <div className="command-card flex items-center gap-2 rounded-2xl p-2.5">
+                                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${theme.accentClass}`}>
+                                        <SparklesIcon className={`h-4 w-4 ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`} />
+                                    </div>
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="truncate text-[11px] font-black text-white/80">{user?.name || 'Hunter'}</span>
+                                            <span className="rounded bg-white/5 px-1 py-0.5 text-[8px] font-black text-white/40">Lv.{user?.level || 1}</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-white/30">
+                                            <span>#{userRank}</span>
+                                            <span className="text-white/15">·</span>
+                                            <span>{user?.xp || 0} XP</span>
+                                        </div>
+                                    </div>
+                                    <div className={`rounded-xl border px-2 py-1.5 text-right ${theme.accentSoft} ${theme.accentBorder}`}>
+                                        <div className={`text-[8px] font-black uppercase tracking-wider ${theme.accentText}`}>Open</div>
+                                        <div className="text-sm font-black text-white">{todoCount}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Today's Run */}
+                            <div className="px-4 pb-2 no-drag">
+                                <div className="command-card rounded-2xl p-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="section-label">Today&apos;s run</div>
+                                            <h2 className="mt-1 text-[14px] font-black tracking-tight text-white">
+                                                {nextTask ? nextTask.title : activeTab === 'notes' ? 'Log the next idea.' : 'No active quests.'}
+                                            </h2>
+                                        </div>
+                                        <div className={`rounded-xl border px-2 py-1 text-right ${theme.accentSoft} ${theme.accentBorder}`}>
+                                            <div className={`text-[8px] font-black uppercase tracking-wider ${theme.accentText}`}>Open</div>
+                                            <div className="text-base font-black text-white">{todoCount}</div>
+                                        </div>
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-3 gap-1.5">
+                                        <div className="rounded-xl border border-white/6 bg-black/20 px-2 py-2">
+                                            <div className="section-label">Streak</div>
+                                            <div className="mt-0.5 text-sm font-black text-white tabular-nums">{stats?.currentStreak ?? user?.streakCount ?? 0}</div>
+                                        </div>
+                                        <div className="rounded-xl border border-white/6 bg-black/20 px-2 py-2">
+                                            <div className="section-label">Sessions</div>
+                                            <div className="mt-0.5 text-sm font-black text-white tabular-nums">{sessionsToday}</div>
+                                        </div>
+                                        <div className="rounded-xl border border-white/6 bg-black/20 px-2 py-2">
+                                            <div className="section-label">Focus</div>
+                                            <div className="mt-0.5 text-sm font-black text-white tabular-nums">{Math.round(timerProgress * 100)}%</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Timer */}
+                            <div className="px-4 pb-2 no-drag">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <button onClick={toggleMode} className="text-[9px] font-black uppercase tracking-[0.2em] text-white/30 transition-colors hover:text-white no-drag">
+                                            {mode === 'focus' ? 'Deep Work' : 'Refuel Break'}
+                                        </button>
+                                        <h2 className={`text-xl font-black tabular-nums ${isRunning ? theme.accentText : 'text-white/90'}`}>
+                                            {Math.floor(secondsLeft / 60)}:{(secondsLeft % 60).toString().padStart(2, '0')}
+                                        </h2>
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                        <button onClick={reset} className="rounded-xl p-2 text-white/40 transition-all hover:bg-white/10 hover:text-white no-drag" title="Reset">
+                                            <ArrowPathIcon className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            onClick={isRunning ? pause : start}
+                                            className={`rounded-xl p-2.5 shadow-xl transition-all hover:scale-105 active:scale-95 no-drag ${isRunning ? 'bg-white/10 text-white' : `${theme.accentClass} ${theme.name === 'Obsidian' ? 'text-black' : 'text-white'}`}`}
+                                        >
+                                            {isRunning ? <PauseIcon className="h-4 w-4" /> : <PlayIcon className="h-4 w-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                                    <motion.div
+                                        className={`h-full ${theme.accentClass}`}
+                                        initial={false}
+                                        animate={{ width: `${timerProgress * 100}%` }}
+                                        transition={{ duration: 1, ease: 'linear' }}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Tabs */}
+                            <div className="px-4 pb-1 no-drag">
+                                <div className="relative flex rounded-xl bg-white/5 p-0.5">
+                                    <motion.div
+                                        layoutId="tab-bg"
+                                        className="absolute inset-0.5 rounded-lg bg-white/10"
+                                        initial={false}
+                                        animate={{ x: activeTab === 'quests' ? 0 : '100%' }}
+                                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                                        style={{ width: 'calc(50% - 4px)' }}
+                                    />
+                                    <button
+                                        onClick={() => setActiveTab('quests')}
+                                        className={`relative z-10 flex-1 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors ${activeTab === 'quests' ? 'text-white' : 'text-white/30'}`}
+                                    >
+                                        Quests
+                                    </button>
+                                    <button
+                                        onClick={() => setActiveTab('notes')}
+                                        className={`relative z-10 flex-1 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors ${activeTab === 'notes' ? 'text-white' : 'text-white/30'}`}
+                                    >
+                                        Logs
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Content */}
+                            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-1 no-drag">
+                                <AnimatePresence mode="popLayout">
+                                    {filteredItems.length === 0 ? (
+                                        <motion.div
+                                            key="empty"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            className="flex h-full flex-col items-center justify-center gap-3 py-8 text-white/20"
+                                        >
+                                            <div className="command-card flex h-12 w-12 items-center justify-center rounded-full border-dashed">
+                                                <div className="h-2 w-2 rotate-45 rounded-sm bg-white/25" />
+                                            </div>
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-center">
+                                                {activeTab === 'quests' ? 'No contracts queued' : 'No notes captured'}
+                                            </p>
+                                        </motion.div>
+                                    ) : (
+                                        <div className="flex flex-col gap-1">
+                                            {filteredItems.map((item, i) => (
+                                                activeTab === 'notes' ? (
+                                                    <NoteItem
+                                                        key={item.id}
+                                                        item={item}
+                                                        theme={theme}
+                                                        onDelete={handleDelete}
+                                                        index={i}
+                                                    />
+                                                ) : (
+                                                    <TaskItem
+                                                        key={item.id}
+                                                        item={item}
+                                                        theme={theme}
+                                                        onComplete={handleComplete}
+                                                        onDelete={handleDelete}
+                                                    />
+                                                )
+                                            ))}
+                                        </div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+
+                            {/* Input */}
+                            <div className="shrink-0 p-4 pt-1 no-drag">
+                                <form onSubmit={handleAddItem} className="relative group">
+                                    <div className="absolute inset-0 rounded-xl bg-white/5 transition-colors group-focus-within:bg-white/10" />
+                                    <input
+                                        type="text"
+                                        value={newItemTitle}
+                                        onChange={e => setNewItemTitle(e.target.value)}
+                                        placeholder={activeTab === 'quests' ? 'Add a new quest...' : 'Log a thought...'}
+                                        className="relative z-10 w-full bg-transparent px-4 py-2.5 text-xs font-medium text-white outline-none placeholder:text-white/20"
+                                    />
+                                    <div className="absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity group-focus-within:opacity-100">
+                                        <button type="submit" className={`rounded-lg p-1 ${theme.accentClass} text-black shadow-lg`}>
+                                            <PlusIcon className="h-3 w-3" />
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </motion.div>
+                    )}
                 </AnimatePresence>
             </div>
 
-            {/* Overlays & Modals */}
+            {/* Overlays */}
             <AnimatePresence>
                 {showLeaderboard && (
-                    <LeaderboardOverlay 
+                    <LeaderboardOverlay
                         onClose={() => setShowLeaderboard(false)}
                         theme={theme}
                         currentUserId={user?.id}
                     />
                 )}
                 {newBadge && (
-                    <BadgeUnlockModal 
+                    <BadgeUnlockModal
                         badgeName={newBadge}
                         onClose={() => setNewBadge(null)}
                         theme={theme}
@@ -654,5 +584,3 @@ export default function Dashboard() {
         </div>
     )
 }
-
-
