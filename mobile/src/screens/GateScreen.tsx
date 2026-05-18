@@ -26,7 +26,6 @@ export default function GateScreen() {
   }
 
   const handleEnterGate = (gateId: number) => {
-    // In a real app, this would navigate to a combat/dungeon view
     console.log('Entering gate:', gateId)
   }
 
@@ -38,33 +37,31 @@ export default function GateScreen() {
         <RefreshControl refreshing={gateLoading && gates.length > 0} onRefresh={fetchGate} tintColor={mobileTheme.accent} />
       }
     >
+      {/* Header */}
       <LinearGradient
-        colors={['rgba(124,92,255,0.22)', 'rgba(16,21,34,0.95)']}
+        colors={['rgba(0,234,255,0.1)', 'rgba(10,15,30,0.98)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}
       >
         <View style={styles.header}>
           <View style={styles.heroIcon}>
-            <Ionicons name="planet" size={26} color={mobileTheme.text} />
+            <Ionicons name="planet" size={24} color={mobileTheme.accent} />
           </View>
           <View style={styles.heroCopy}>
-            <Text style={styles.eyebrow}>Procedural engine</Text>
+            <Text style={styles.eyebrow}>Procedural Engine</Text>
             <Text style={styles.title}>The Gates</Text>
-            <Text style={styles.subtitle}>
-              Manifestations of delay and drift. Clear them before they spread into the week.
-            </Text>
+            <Text style={styles.subtitle}>Clear anomalies before they spread into your week.</Text>
           </View>
         </View>
-
-        <View style={styles.heroReadoutRow}>
-          <View style={styles.heroReadout}>
-            <Text style={styles.heroReadoutLabel}>ACTIVE</Text>
-            <Text style={styles.heroReadoutValue}>{gates.length}</Text>
+        <View style={styles.readoutRow}>
+          <View style={styles.readout}>
+            <Text style={styles.readoutLabel}>ACTIVE</Text>
+            <Text style={styles.readoutValue}>{gates.length}</Text>
           </View>
-          <View style={styles.heroReadout}>
-            <Text style={styles.heroReadoutLabel}>STATUS</Text>
-            <Text style={styles.heroReadoutValue}>{gateLoading ? 'SCANNING' : gates.length > 0 ? 'HOSTILE' : 'CLEAR'}</Text>
+          <View style={styles.readout}>
+            <Text style={styles.readoutLabel}>STATUS</Text>
+            <Text style={styles.readoutValue}>{gateLoading ? 'SCANNING' : gates.length > 0 ? 'HOSTILE' : 'CLEAR'}</Text>
           </View>
         </View>
       </LinearGradient>
@@ -80,12 +77,10 @@ export default function GateScreen() {
           <View style={styles.radarCircle}>
             <Ionicons name="scan-outline" size={48} color={mobileTheme.textDim} />
           </View>
-          <Text style={styles.emptyTitle}>All clear.</Text>
-          <Text style={styles.emptyBody}>
-            There are no active anomalies detected in your sector.
-          </Text>
+          <Text style={styles.emptyTitle}>All clear</Text>
+          <Text style={styles.emptyBody}>No anomalies detected in your sector.</Text>
           <Pressable onPress={handleScan} style={styles.scanButton}>
-            <Ionicons name="search" size={16} color={mobileTheme.text} />
+            <Ionicons name="search" size={16} color="#050914" />
             <Text style={styles.scanButtonText}>SCAN FOR ANOMALIES</Text>
           </Pressable>
         </View>
@@ -94,8 +89,7 @@ export default function GateScreen() {
       {gates.length === 0 && gateLoading && (
         <View style={styles.loadingState}>
           <ActivityIndicator size="large" color={mobileTheme.accent} />
-          <Text style={styles.loadingText}>Analyzing recent tasks...</Text>
-          <Text style={styles.loadingSubtext}>Generating procedural anomaly</Text>
+          <Text style={styles.loadingText}>Generating procedural anomaly...</Text>
         </View>
       )}
 
@@ -104,7 +98,7 @@ export default function GateScreen() {
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionLabel}>Active Threats</Text>
             <Pressable onPress={handleScan} hitSlop={10} style={styles.scanPill}>
-              <Ionicons name="scan" size={14} color={mobileTheme.text} />
+              <Ionicons name="scan" size={14} color={mobileTheme.accent} />
               <Text style={styles.scanPillText}>RESCAN</Text>
             </Pressable>
           </View>
@@ -112,13 +106,6 @@ export default function GateScreen() {
           {gates.map(gate => (
             <GateCard key={gate.id} gate={gate} onAction={() => handleEnterGate(gate.id)} />
           ))}
-          
-          <View style={styles.warningBox}>
-            <Ionicons name="warning" size={16} color="#FCA5A5" />
-            <Text style={styles.warningText}>
-              Entering a gate locks your focus. Ensure you have the time to clear it.
-            </Text>
-          </View>
         </View>
       )}
     </ScrollView>
@@ -126,210 +113,32 @@ export default function GateScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: mobileTheme.background,
-  },
-  content: {
-    padding: 18,
-    paddingTop: 60,
-    paddingBottom: 40,
-    gap: 20,
-  },
-  hero: {
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: mobileTheme.border,
-    gap: 18,
-  },
-  header: {
-    flexDirection: 'row',
-    gap: 14,
-  },
-  heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  heroCopy: {
-    flex: 1,
-  },
-  eyebrow: {
-    color: mobileTheme.textDim,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: mobileTheme.text,
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    color: mobileTheme.textMuted,
-    fontSize: 14,
-    lineHeight: 22,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  heroReadoutRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  heroReadout: {
-    flex: 1,
-    minHeight: 72,
-    borderRadius: 16,
-    padding: 12,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  heroReadoutLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  heroReadoutValue: {
-    marginTop: 10,
-    color: mobileTheme.text,
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  errorBanner: {
-    borderRadius: 16,
-    backgroundColor: 'rgba(127, 29, 29, 0.28)',
-    borderWidth: 1,
-    borderColor: 'rgba(251, 113, 133, 0.25)',
-    padding: 16,
-  },
-  errorText: {
-    color: mobileTheme.danger,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    backgroundColor: mobileTheme.panel,
-    gap: 12,
-  },
-  radarCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: mobileTheme.panelSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  emptyTitle: {
-    color: mobileTheme.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  emptyBody: {
-    color: mobileTheme.textMuted,
-    fontSize: 14,
-    textAlign: 'center',
-    paddingHorizontal: 32,
-    lineHeight: 20,
-  },
-  scanButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: mobileTheme.accent,
-    borderRadius: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 14, // 48px touch target
-    marginTop: 16,
-  },
-  scanButtonText: {
-    color: mobileTheme.text,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  loadingState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    gap: 16,
-  },
-  loadingText: {
-    color: mobileTheme.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  loadingSubtext: {
-    color: mobileTheme.textMuted,
-    fontSize: 13,
-  },
-  gateWrapper: {
-    gap: 12,
-  },
-  sectionLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginLeft: 4,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  scanPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    backgroundColor: mobileTheme.panelSoft,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  scanPillText: {
-    color: mobileTheme.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  warningBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: 'rgba(127, 29, 29, 0.24)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(251, 113, 133, 0.2)',
-  },
-  warningText: {
-    flex: 1,
-    color: mobileTheme.danger,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: mobileTheme.background },
+  content: { padding: 16, paddingTop: 12, paddingBottom: 40, gap: 16 },
+  hero: { borderRadius: 18, padding: 16, borderWidth: 1, borderColor: mobileTheme.border, gap: 14 },
+  header: { flexDirection: 'row', gap: 12 },
+  heroIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: mobileTheme.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: mobileTheme.border },
+  heroCopy: { flex: 1 },
+  eyebrow: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase' },
+  title: { color: mobileTheme.text, fontSize: 24, fontWeight: '900', marginTop: 2 },
+  subtitle: { color: mobileTheme.textMuted, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  readoutRow: { flexDirection: 'row', gap: 8 },
+  readout: { flex: 1, borderRadius: 14, padding: 10, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: mobileTheme.borderSoft },
+  readoutLabel: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  readoutValue: { marginTop: 6, color: mobileTheme.text, fontSize: 18, fontWeight: '900' },
+  errorBanner: { borderRadius: 14, backgroundColor: 'rgba(255,0,60,0.1)', borderWidth: 1, borderColor: 'rgba(255,0,60,0.2)', padding: 14 },
+  errorText: { color: mobileTheme.danger, fontSize: 13, fontWeight: '600' },
+  emptyState: { alignItems: 'center', paddingVertical: 40, borderRadius: 18, borderWidth: 1, borderColor: mobileTheme.borderSoft, backgroundColor: mobileTheme.panel, gap: 10 },
+  radarCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: mobileTheme.panelSoft, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { color: mobileTheme.text, fontSize: 18, fontWeight: '800' },
+  emptyBody: { color: mobileTheme.textDim, fontSize: 13, textAlign: 'center', paddingHorizontal: 24 },
+  scanButton: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: mobileTheme.accent, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12, marginTop: 12 },
+  scanButtonText: { color: '#050914', fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
+  loadingState: { alignItems: 'center', paddingVertical: 50, gap: 12 },
+  loadingText: { color: mobileTheme.text, fontSize: 15, fontWeight: '700' },
+  gateWrapper: { gap: 10 },
+  sectionLabel: { color: mobileTheme.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  scanPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: mobileTheme.accentSoft, borderWidth: 1, borderColor: mobileTheme.border },
+  scanPillText: { color: mobileTheme.accent, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
 })
-
-// aria-label

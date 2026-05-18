@@ -13,29 +13,22 @@ import type { ShopItem, InventoryItem } from '../types'
 
 type ShopTab = 'shop' | 'inventory'
 
-const TYPE_ICON: Record<string, string> = { Consumable: 'flask', Cosmetic: 'color-palette', Passive: 'shield-half' }
-const TYPE_COLOR: Record<string, string> = { Consumable: '#3b82f6', Cosmetic: '#f59e0b', Passive: '#10b981' }
+const TYPE_ICON: Record<string, string> = { Consumable: 'flask', Cosmetic: 'color-palette', Passive: 'shield-half', Theme: 'sparkles' }
+const TYPE_COLOR: Record<string, string> = { Consumable: '#3b82f6', Cosmetic: '#f59e0b', Passive: '#10b981', Theme: mobileTheme.accent }
 
 export default function ShopScreen() {
   const [tab, setTab] = useState<ShopTab>('shop')
-  const { items, inventory, isLoading, error, fetchItems, fetchInventory, buyItem, useItem } = useShopStore()
+  const { items, inventory, isLoading, error, fetchItems, fetchInventory, buyItem } = useShopStore()
   const { profile } = useAppStore()
   const gold = profile?.gold || 0
 
   useEffect(() => { fetchItems(); fetchInventory() }, [fetchItems, fetchInventory])
 
   const handleBuy = (item: ShopItem) => {
-    if (gold < item.price) return Alert.alert('Not Enough Gold', `You need ${item.price - gold} more gold.`)
-    Alert.alert('Confirm Purchase', `Buy "${item.name}" for ${item.price} gold?`, [
+    if (gold < item.price) return Alert.alert('Not Enough Gold', `Need ${item.price - gold} more.`)
+    Alert.alert('Confirm', `Buy "${item.name}" for ${item.price} gold?`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Buy', onPress: () => buyItem(item.id).catch(() => {}) },
-    ])
-  }
-
-  const handleUse = (inv: InventoryItem) => {
-    Alert.alert('Use Item', `Activate ${inv.shopItem?.name}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Activate', onPress: () => useItem(inv.shopItemId) },
     ])
   }
 
@@ -46,21 +39,21 @@ export default function ShopScreen() {
     return (
       <View style={s.card}>
         <View style={s.cardHeader}>
-          <View style={[s.typeIcon, { backgroundColor: `${tColor}18` }]}>
-            <Ionicons name={tIcon as any} size={18} color={tColor} />
+          <View style={[s.typeIcon, { backgroundColor: `${tColor}15` }]}>
+            <Ionicons name={tIcon as any} size={16} color={tColor} />
           </View>
-          <View style={s.typeBadge}>
+          <View style={[s.typeBadge, { borderColor: `${tColor}30` }]}>
             <Text style={[s.typeBadgeText, { color: tColor }]}>{item.type.toUpperCase()}</Text>
           </View>
         </View>
         <Text style={s.cardName}>{item.name}</Text>
-        {item.description ? <Text style={s.cardDesc}>{item.description}</Text> : null}
+        {item.description ? <Text style={s.cardDesc} numberOfLines={2}>{item.description}</Text> : null}
         <View style={s.cardFooter}>
           <View style={s.pricePill}>
+            <Ionicons name="sparkles" size={12} color={mobileTheme.gold} />
             <Text style={s.priceText}>{item.price}</Text>
-            <Text style={s.priceGold}>🪙</Text>
           </View>
-          <TouchableOpacity style={[s.buyBtn, !canAfford && s.btnDisabled]} onPress={() => handleBuy(item)} disabled={isLoading} accessibilityLabel={`Buy ${item.name}`}>
+          <TouchableOpacity style={[s.buyBtn, !canAfford && s.btnDisabled]} onPress={() => handleBuy(item)} disabled={isLoading}>
             <Text style={s.buyBtnText}>{canAfford ? 'BUY' : 'LOCKED'}</Text>
           </TouchableOpacity>
         </View>
@@ -77,43 +70,26 @@ export default function ShopScreen() {
       </View>
       <Text style={s.cardName}>{item.shopItem?.name || `Item #${item.shopItemId}`}</Text>
       {item.shopItem?.description ? <Text style={s.cardDesc}>{item.shopItem.description}</Text> : null}
-      <TouchableOpacity style={s.useBtn} onPress={() => handleUse(item)} disabled={isLoading} accessibilityLabel={`Use ${item.shopItem?.name}`}>
-        <Text style={s.useBtnText}>ACTIVATE</Text>
-      </TouchableOpacity>
     </View>
   )
 
   return (
     <SafeAreaView style={s.container}>
-      {/* Hero */}
+      {/* Header */}
       <LinearGradient
-        colors={['rgba(255,215,0,0.14)', 'rgba(5,7,13,0.98)']}
+        colors={['rgba(255,215,0,0.1)', 'rgba(5,9,20,0.98)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={s.hero}
       >
         <View style={s.heroTop}>
           <View>
-            <Text style={s.heroEyebrow}>HUNTER MARKETPLACE</Text>
-            <Text style={s.heroTitle}>The Shop</Text>
+            <Text style={s.heroEyebrow}>MARKETPLACE</Text>
+            <Text style={s.heroTitle}>Shop</Text>
           </View>
           <View style={s.goldBadge}>
-            <Ionicons name="sparkles" size={14} color="#FFD700" />
+            <Ionicons name="sparkles" size={12} color={mobileTheme.gold} />
             <Text style={s.goldText}>{gold.toLocaleString()}</Text>
-          </View>
-        </View>
-        <View style={s.readoutRow}>
-          <View style={s.readout}>
-            <Text style={s.readoutLabel}>AVAILABLE</Text>
-            <Text style={s.readoutValue}>{items.length}</Text>
-          </View>
-          <View style={s.readout}>
-            <Text style={s.readoutLabel}>OWNED</Text>
-            <Text style={s.readoutValue}>{inventory.length}</Text>
-          </View>
-          <View style={s.readout}>
-            <Text style={s.readoutLabel}>GOLD</Text>
-            <Text style={[s.readoutValue, { color: '#FFD700' }]}>{gold}</Text>
           </View>
         </View>
       </LinearGradient>
@@ -121,8 +97,8 @@ export default function ShopScreen() {
       {/* Tabs */}
       <View style={s.tabs}>
         {(['shop', 'inventory'] as ShopTab[]).map(t => (
-          <TouchableOpacity key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)} accessibilityRole="button">
-            <Ionicons name={t === 'shop' ? 'storefront' : 'cube'} size={16} color={tab === t ? mobileTheme.accent : mobileTheme.textDim} />
+          <TouchableOpacity key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
+            <Ionicons name={t === 'shop' ? 'storefront' : 'cube'} size={14} color={tab === t ? mobileTheme.accent : mobileTheme.textDim} />
             <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'shop' ? 'Shop' : 'Inventory'}</Text>
           </TouchableOpacity>
         ))}
@@ -139,11 +115,9 @@ export default function ShopScreen() {
         ListEmptyComponent={
           isLoading ? <ActivityIndicator color={mobileTheme.accent} style={{ marginTop: 40 }} /> : (
             <View style={s.emptyState}>
-              <View style={s.emptyIcon}>
-                <Ionicons name={tab === 'shop' ? 'storefront-outline' : 'cube-outline'} size={40} color={mobileTheme.textDim} />
-              </View>
-              <Text style={s.emptyTitle}>{tab === 'shop' ? 'Shop is empty' : 'No items owned'}</Text>
-              <Text style={s.emptyBody}>{tab === 'shop' ? 'Check back later for new items.' : 'Buy items from the shop.'}</Text>
+              <Ionicons name={tab === 'shop' ? 'storefront-outline' : 'cube-outline'} size={36} color={mobileTheme.textDim} />
+              <Text style={s.emptyTitle}>{tab === 'shop' ? 'Shop is empty' : 'No items'}</Text>
+              <Text style={s.emptyBody}>{tab === 'shop' ? 'Check back later.' : 'Buy items from the shop.'}</Text>
             </View>
           )
         }
@@ -154,59 +128,36 @@ export default function ShopScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: mobileTheme.background },
-
-  // Hero
-  hero: { marginHorizontal: 18, marginTop: 14, borderRadius: 24, padding: 20, borderWidth: 1, borderColor: 'rgba(255,215,0,0.15)', gap: 16 },
+  hero: { marginHorizontal: 16, marginTop: 12, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: 'rgba(255,215,0,0.12)' },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  heroEyebrow: { color: mobileTheme.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 2 },
-  heroTitle: { color: mobileTheme.text, fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 4 },
-  goldBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,215,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,215,0,0.25)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
-  goldText: { color: '#FFD700', fontSize: 16, fontWeight: '900' },
-
-  // Readouts
-  readoutRow: { flexDirection: 'row', gap: 10 },
-  readout: { flex: 1, minHeight: 68, borderRadius: 16, padding: 12, backgroundColor: 'rgba(0,0,0,0.22)', borderWidth: 1, borderColor: mobileTheme.borderSoft },
-  readoutLabel: { color: mobileTheme.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  readoutValue: { marginTop: 8, color: mobileTheme.text, fontSize: 18, fontWeight: '900' },
-
-  // Tabs
-  tabs: { flexDirection: 'row', marginHorizontal: 18, marginTop: 16, backgroundColor: mobileTheme.panelSoft, borderRadius: 14, padding: 4, marginBottom: 4, borderWidth: 1, borderColor: mobileTheme.borderSoft },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, gap: 6 },
+  heroEyebrow: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 2 },
+  heroTitle: { color: mobileTheme.text, fontSize: 24, fontWeight: '900', marginTop: 2 },
+  goldBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,215,0,0.1)', borderWidth: 1, borderColor: 'rgba(255,215,0,0.2)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  goldText: { color: mobileTheme.gold, fontSize: 14, fontWeight: '900' },
+  tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: mobileTheme.panelSoft, borderRadius: 12, padding: 3, marginBottom: 4, borderWidth: 1, borderColor: mobileTheme.borderSoft },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 10, gap: 5 },
   tabActive: { backgroundColor: mobileTheme.accentSoft },
-  tabText: { color: mobileTheme.textDim, fontSize: 13, fontWeight: '700' },
+  tabText: { color: mobileTheme.textDim, fontSize: 12, fontWeight: '700' },
   tabTextActive: { color: mobileTheme.accent },
-
-  // List
-  listContent: { padding: 18, paddingBottom: 100 },
-
-  // Cards
-  card: { backgroundColor: mobileTheme.panel, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: mobileTheme.borderSoft, marginBottom: 12, gap: 10 },
+  listContent: { padding: 16, paddingBottom: 100 },
+  card: { backgroundColor: mobileTheme.panel, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: mobileTheme.borderSoft, marginBottom: 10, gap: 8 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  typeIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  typeBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  typeBadgeText: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  cardName: { color: mobileTheme.text, fontSize: 17, fontWeight: '800' },
-  cardDesc: { color: mobileTheme.textMuted, fontSize: 13, lineHeight: 18 },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  pricePill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,215,0,0.1)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
-  priceText: { color: '#FFD700', fontSize: 15, fontWeight: '900' },
-  priceGold: { fontSize: 14 },
-  buyBtn: { backgroundColor: mobileTheme.accent, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 20 },
+  typeIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  typeBadge: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1 },
+  typeBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  cardName: { color: mobileTheme.text, fontSize: 15, fontWeight: '800' },
+  cardDesc: { color: mobileTheme.textMuted, fontSize: 12, lineHeight: 16 },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  pricePill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,215,0,0.08)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  priceText: { color: mobileTheme.gold, fontSize: 14, fontWeight: '900' },
+  buyBtn: { backgroundColor: mobileTheme.accent, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 18 },
   btnDisabled: { opacity: 0.35 },
-  buyBtnText: { color: mobileTheme.text, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-  invQty: { backgroundColor: mobileTheme.accentSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: mobileTheme.border },
-  invQtyText: { color: mobileTheme.accent, fontSize: 14, fontWeight: '900' },
-  useBtn: { backgroundColor: mobileTheme.panelSoft, borderWidth: 1, borderColor: mobileTheme.border, borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
-  useBtnText: { color: mobileTheme.accent, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-
-  // Error
-  errBanner: { marginHorizontal: 18, marginTop: 10, borderRadius: 16, backgroundColor: 'rgba(127,29,29,0.28)', borderWidth: 1, borderColor: 'rgba(251,113,133,0.25)', padding: 14 },
-  errText: { color: mobileTheme.danger, fontSize: 13, fontWeight: '600' },
-
-  // Empty
-  emptyState: { alignItems: 'center', paddingTop: 50, gap: 12 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: mobileTheme.panelSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: mobileTheme.borderSoft },
-  emptyTitle: { color: mobileTheme.text, fontSize: 18, fontWeight: '800' },
-  emptyBody: { color: mobileTheme.textMuted, fontSize: 13, textAlign: 'center', paddingHorizontal: 40 },
+  buyBtnText: { color: '#050914', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  invQty: { backgroundColor: mobileTheme.accentSoft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: mobileTheme.border },
+  invQtyText: { color: mobileTheme.accent, fontSize: 12, fontWeight: '900' },
+  errBanner: { marginHorizontal: 16, marginTop: 8, borderRadius: 12, backgroundColor: 'rgba(255,0,60,0.1)', borderWidth: 1, borderColor: 'rgba(255,0,60,0.15)', padding: 12 },
+  errText: { color: mobileTheme.danger, fontSize: 12, fontWeight: '600' },
+  emptyState: { alignItems: 'center', paddingTop: 40, gap: 10 },
+  emptyTitle: { color: mobileTheme.text, fontSize: 16, fontWeight: '800' },
+  emptyBody: { color: mobileTheme.textDim, fontSize: 12, textAlign: 'center', paddingHorizontal: 32 },
 })
-// aria-label

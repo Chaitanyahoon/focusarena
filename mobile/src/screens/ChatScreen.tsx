@@ -10,12 +10,7 @@ import { useAppStore } from '../stores/appStore'
 import { mobileTheme } from '../theme'
 import type { PrivateMessage } from '../types'
 
-interface ChatScreenProps {
-  route: { params: { userId: number; userName: string } }
-  navigation: any
-}
-
-export default function ChatScreen({ route, navigation }: ChatScreenProps) {
+export default function ChatScreen({ route, navigation }: any) {
   const { userId, userName } = route.params
   const { auth } = useAppStore()
   const myId = auth?.userId || 0

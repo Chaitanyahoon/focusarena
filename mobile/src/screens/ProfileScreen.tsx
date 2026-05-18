@@ -14,12 +14,12 @@ export default function ProfileScreen() {
   const { currentTheme, colors, setTheme } = useThemeStore()
 
   const statGrid = [
-    { icon: 'flash', label: 'XP', value: (profile?.xp || auth?.xp || 0).toLocaleString(), color: colors.primary },
-    { icon: 'flame', label: 'Streak', value: `${profile?.streakCount || stats?.currentStreak || 0}d`, color: '#f97316' },
-    { icon: 'trophy', label: 'Badges', value: profile?.badgesEarned || stats?.badgesEarned || 0, color: '#eab308' },
-    { icon: 'logo-bitcoin', label: 'Gold', value: (profile?.gold || 0).toLocaleString(), color: '#FFD700' },
-    { icon: 'checkmark-done', label: 'Completed', value: profile?.totalTasksCompleted || stats?.completedTasks || 0, color: '#34D399' },
-    { icon: 'calendar', label: 'Daily XP', value: stats?.averageDailyXP || 0, color: colors.primary },
+    { icon: 'flash', label: 'XP', value: (profile?.xp || auth?.xp || 0).toLocaleString(), color: mobileTheme.accent },
+    { icon: 'flame', label: 'Streak', value: `${profile?.streakCount || stats?.currentStreak || 0}d`, color: '#FF5E00' },
+    { icon: 'trophy', label: 'Badges', value: profile?.badgesEarned || stats?.badgesEarned || 0, color: mobileTheme.gold },
+    { icon: 'logo-bitcoin', label: 'Gold', value: (profile?.gold || 0).toLocaleString(), color: mobileTheme.gold },
+    { icon: 'checkmark-done', label: 'Done', value: profile?.totalTasksCompleted || stats?.completedTasks || 0, color: mobileTheme.success },
+    { icon: 'calendar', label: 'Daily XP', value: stats?.averageDailyXP || 0, color: mobileTheme.accent },
   ]
 
   const availableThemes: { id: ThemeName; label: string }[] = [
@@ -32,32 +32,34 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.primary }]}>HUNTER PROFILE</Text>
+          <Text style={[styles.headerTitle, { color: colors.primary }]}>PROFILE</Text>
           <Text style={styles.headerCaption}>Identity ledger</Text>
         </View>
 
+        {/* Identity Card */}
         <LinearGradient
-          colors={[`${colors.primary}33`, 'rgba(16,21,34,0.95)']}
+          colors={[`${colors.primary}20`, 'rgba(10,15,30,0.98)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.identityCard, { borderColor: `${colors.primary}30` }]}
+          style={[styles.identityCard, { borderColor: `${colors.primary}25` }]}
         >
           <View style={styles.identityTopRow}>
             <View style={[styles.avatarContainer, { backgroundColor: colors.primary }]}>
-              <Ionicons name="person" size={36} color={colors.background} />
+              <Ionicons name="person" size={32} color={colors.background} />
             </View>
             <View style={styles.identityMain}>
               <Text style={styles.identityTag}>REGISTERED HUNTER</Text>
-              <Text style={[styles.hunterName, { color: colors.text }]}>{profile?.name || auth?.name || 'Unknown Hunter'}</Text>
+              <Text style={[styles.hunterName, { color: colors.text }]}>{profile?.name || auth?.name || 'Unknown'}</Text>
               <Text style={[styles.emailText, { color: colors.muted }]}>{profile?.email || auth?.email || ''}</Text>
             </View>
           </View>
 
           <View style={styles.identityStatsRow}>
-            <View style={[styles.levelBadge, { backgroundColor: `${colors.primary}20` }]}>
-              <Ionicons name="shield-checkmark" size={14} color={colors.primary} />
-              <Text style={[styles.levelText, { color: colors.primary }]}>LEVEL {profile?.level || auth?.level || 1}</Text>
+            <View style={[styles.levelBadge, { backgroundColor: `${colors.primary}15` }]}>
+              <Ionicons name="shield-checkmark" size={12} color={colors.primary} />
+              <Text style={[styles.levelText, { color: colors.primary }]}>LV {profile?.level || auth?.level || 1}</Text>
             </View>
             <View style={styles.rankBadge}>
               <Text style={styles.rankBadgeLabel}>STATUS</Text>
@@ -81,14 +83,15 @@ export default function ProfileScreen() {
           </View>
         </LinearGradient>
 
+        {/* Stats Grid */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.muted }]}>SYSTEM READOUT</Text>
         </View>
         <View style={styles.gridContainer}>
           {statGrid.map((stat, idx) => (
             <View key={idx} style={styles.gridItem}>
-              <View style={[styles.gridIconBg, { backgroundColor: `${stat.color}20` }]}>
-                <Ionicons name={stat.icon as any} size={18} color={stat.color} />
+              <View style={[styles.gridIconBg, { backgroundColor: `${stat.color}15` }]}>
+                <Ionicons name={stat.icon as any} size={16} color={stat.color} />
               </View>
               <Text style={[styles.gridValue, { color: colors.text }]}>{stat.value}</Text>
               <Text style={[styles.gridLabel, { color: colors.muted }]}>{stat.label}</Text>
@@ -96,15 +99,16 @@ export default function ProfileScreen() {
           ))}
         </View>
 
+        {/* Theme */}
         <View style={styles.themeSection}>
-          <Text style={[styles.sectionTitle, { color: colors.muted }]}>THEME VAULT</Text>
+          <Text style={[styles.sectionTitle, { color: colors.muted }]}>THEME</Text>
           <View style={styles.themeRow}>
             {availableThemes.map(t => (
               <TouchableOpacity
                 key={t.id}
                 style={[
                   styles.themeButton,
-                  currentTheme === t.id && { borderColor: colors.primary, backgroundColor: `${colors.primary}20` }
+                  currentTheme === t.id && { borderColor: colors.primary, backgroundColor: `${colors.primary}15` }
                 ]}
                 onPress={() => setTheme(t.id)}
               >
@@ -119,297 +123,75 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Actions */}
         <View style={styles.actionsContainer}>
           <TouchableOpacity style={styles.actionRow} activeOpacity={0.7} onPress={() => navigation.navigate('Shop')}>
-            <Ionicons name="storefront-outline" size={20} color={colors.muted} />
-            <Text style={[styles.actionText, { color: colors.text }]}>Hunter Shop</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Ionicons name="storefront" size={18} color={colors.muted} />
+            <Text style={[styles.actionText, { color: colors.text }]}>Shop</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
           </TouchableOpacity>
-
           <TouchableOpacity style={styles.actionRow} activeOpacity={0.7} onPress={() => navigation.navigate('DailyQuests')}>
-            <Ionicons name="today-outline" size={20} color={colors.muted} />
+            <Ionicons name="today" size={18} color={colors.muted} />
             <Text style={[styles.actionText, { color: colors.text }]}>Daily Contracts</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
           </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionRow} activeOpacity={0.7} onPress={() => Linking.openURL('https://github.com/Chaitanyahoon/focusarenaa')}>
-            <Ionicons name="help-circle-outline" size={20} color={colors.muted} />
+          <TouchableOpacity style={styles.actionRow} activeOpacity={0.7} onPress={() => Linking.openURL('https://github.com/Chaitanyahoon/FocusArena')}>
+            <Ionicons name="help-circle" size={18} color={colors.muted} />
             <Text style={[styles.actionText, { color: colors.text }]}>Help & Support</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
           </TouchableOpacity>
         </View>
 
+        {/* Logout */}
         <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Ionicons name="log-out-outline" size={20} color="#ef4444" />
-          <Text style={styles.logoutText}>LOGOUT SYSTEM</Text>
+          <Ionicons name="log-out" size={18} color={mobileTheme.danger} />
+          <Text style={styles.logoutText}>LOGOUT</Text>
         </TouchableOpacity>
 
-        <Text style={styles.versionText}>FocusArena Mobile v1.0.0</Text>
+        <Text style={styles.versionText}>FocusArena v1.0</Text>
       </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: mobileTheme.background,
-  },
-  scrollContent: {
-    paddingBottom: 100,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    color: mobileTheme.accent,
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: 2,
-  },
-  headerCaption: {
-    marginTop: 4,
-    color: mobileTheme.textDim,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  identityCard: {
-    marginHorizontal: 20,
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    marginBottom: 20,
-  },
-  identityTopRow: {
-    flexDirection: 'row',
-    gap: 14,
-    alignItems: 'center',
-  },
-  avatarContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
-    backgroundColor: mobileTheme.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  identityMain: {
-    flex: 1,
-  },
-  identityTag: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.7,
-    textTransform: 'uppercase',
-  },
-  hunterName: {
-    color: mobileTheme.text,
-    fontSize: 22,
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  identityStatsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginTop: 18,
-  },
-  levelBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-  },
-  levelText: {
-    color: mobileTheme.accent,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  rankBadge: {
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    alignItems: 'flex-end',
-  },
-  rankBadgeLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  rankBadgeValue: {
-    marginTop: 4,
-    color: mobileTheme.text,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  emailText: {
-    color: mobileTheme.textDim,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  identityFootRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
-  },
-  identityFootTile: {
-    flex: 1,
-    minHeight: 74,
-    borderRadius: 16,
-    padding: 12,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  identityFootLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  identityFootValue: {
-    marginTop: 10,
-    color: mobileTheme.text,
-    fontSize: 20,
-    fontWeight: '900',
-  },
-
-  sectionHeader: {
-    paddingHorizontal: 20,
-    marginBottom: 10,
-  },
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: 20,
-    gap: 10,
-    marginBottom: 24,
-  },
-  gridItem: {
-    width: '30%',
-    flexGrow: 1,
-    backgroundColor: mobileTheme.panelSoft,
-    borderRadius: 14,
-    padding: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  gridIconBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  gridValue: {
-    color: mobileTheme.text,
-    fontSize: 16,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  gridLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 3,
-    letterSpacing: 0.5,
-    textAlign: 'center',
-  },
-
-  actionsContainer: {
-    marginHorizontal: 20,
-    backgroundColor: mobileTheme.panelSoft,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    marginBottom: 24,
-    overflow: 'hidden',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: mobileTheme.borderSoft,
-    minHeight: 52,
-  },
-  actionText: {
-    flex: 1,
-    color: mobileTheme.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-
-  logoutButton: {
-    marginHorizontal: 20,
-    backgroundColor: 'rgba(127, 29, 29, 0.24)',
-    borderWidth: 1,
-    borderColor: 'rgba(251, 113, 133, 0.2)',
-    borderRadius: 14,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 20,
-  },
-  logoutText: {
-    color: '#ef4444',
-    fontWeight: '900',
-    fontSize: 14,
-    letterSpacing: 1,
-  },
-  versionText: {
-    textAlign: 'center',
-    color: mobileTheme.textDim,
-    fontSize: 11,
-    marginBottom: 20,
-  },
-  themeSection: {
-    marginHorizontal: 20,
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-  themeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  themeButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    backgroundColor: mobileTheme.panelSoft,
-  },
-  themeButtonText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  container: { flex: 1, backgroundColor: mobileTheme.background },
+  scrollContent: { paddingBottom: 80 },
+  header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12 },
+  headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: 2 },
+  headerCaption: { marginTop: 2, color: mobileTheme.textDim, fontSize: 10, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
+  identityCard: { marginHorizontal: 18, borderRadius: 18, padding: 18, borderWidth: 1, marginBottom: 18 },
+  identityTopRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  avatarContainer: { width: 60, height: 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  identityMain: { flex: 1 },
+  identityTag: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 1.7, textTransform: 'uppercase' },
+  hunterName: { fontSize: 18, fontWeight: '900', marginTop: 2 },
+  identityStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14 },
+  levelBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 },
+  levelText: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  rankBadge: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: mobileTheme.borderSoft, alignItems: 'flex-end' },
+  rankBadgeLabel: { color: mobileTheme.textDim, fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  rankBadgeValue: { marginTop: 3, color: mobileTheme.text, fontSize: 11, fontWeight: '900' },
+  emailText: { fontSize: 11, marginTop: 2 },
+  identityFootRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  identityFootTile: { flex: 1, minHeight: 60, borderRadius: 14, padding: 10, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: mobileTheme.borderSoft },
+  identityFootLabel: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  identityFootValue: { marginTop: 6, color: mobileTheme.text, fontSize: 18, fontWeight: '900' },
+  sectionHeader: { paddingHorizontal: 18, marginBottom: 8 },
+  gridContainer: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: 18, gap: 8, marginBottom: 20 },
+  gridItem: { width: '30%', flexGrow: 1, backgroundColor: mobileTheme.panelSoft, borderRadius: 12, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: mobileTheme.borderSoft },
+  gridIconBg: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  gridValue: { fontSize: 14, fontWeight: '900', textAlign: 'center' },
+  gridLabel: { fontSize: 9, fontWeight: '700', marginTop: 2, letterSpacing: 0.5, textAlign: 'center' },
+  actionsContainer: { marginHorizontal: 18, backgroundColor: mobileTheme.panelSoft, borderRadius: 12, borderWidth: 1, borderColor: mobileTheme.borderSoft, marginBottom: 18, overflow: 'hidden' },
+  actionRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: mobileTheme.borderSoft, minHeight: 48 },
+  actionText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  logoutButton: { marginHorizontal: 18, backgroundColor: 'rgba(255,0,60,0.1)', borderWidth: 1, borderColor: 'rgba(255,0,60,0.15)', borderRadius: 12, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 16 },
+  logoutText: { color: mobileTheme.danger, fontWeight: '900', fontSize: 13, letterSpacing: 1 },
+  versionText: { textAlign: 'center', color: mobileTheme.textDim, fontSize: 10, marginBottom: 16 },
+  themeSection: { marginHorizontal: 18, marginBottom: 18 },
+  sectionTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8, marginLeft: 2 },
+  themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  themeButton: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: mobileTheme.borderSoft, backgroundColor: mobileTheme.panelSoft },
+  themeButtonText: { fontSize: 11, fontWeight: '800' },
 })
-
-// aria-label

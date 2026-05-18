@@ -36,16 +36,15 @@ export default function DashboardScreen() {
     pingHealth()
   }, [])
 
-  const activeTasks = tasks.filter((task) => task.category !== 5 && task.status !== 2)
+  const activeTasks = tasks.filter((task) => task.status !== 2)
   const nextTask = activeTasks[0]
   const completionRatio = stats && stats.totalTasks > 0
     ? Math.round((stats.completedTasks / stats.totalTasks) * 100)
     : 0
   const hunterLevel = profile?.level || auth?.level || 1
   const hunterName = profile?.name || auth?.name || 'Hunter'
-  const xpPercentage = Math.min((profile?.xp || 0) % 1000 / 10, 100)
+  const xpPercentage = Math.min(((profile?.xp || 0) % 100) / 100 * 100, 100)
   const currentStreak = profile?.streakCount || stats?.currentStreak || 0
-  const hpPercentage = Math.max(38, 100 - Math.min(activeTasks.length * 6, 46))
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -54,438 +53,185 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={dashboardLoading} onRefresh={hydrateDashboard} tintColor={mobileTheme.accent} />}
       >
+        {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.logoText}>FOCUS<Text style={{color: mobileTheme.accent}}>ARENA</Text></Text>
-            <Text style={styles.headerCaption}>Hunter system</Text>
+            <Text style={styles.logoText}>FOCUS<Text style={{ color: mobileTheme.accent }}>ARENA</Text></Text>
+            <Text style={styles.headerCaption}>Hunter System</Text>
           </View>
-          <View style={styles.headerStatus}>
-            <View style={[styles.healthDot, serverState === 'slow' ? styles.healthDotSlow : styles.healthDotReady]} />
-            <Text style={styles.headerStatusText}>{serverState === 'ready' ? 'SYNC' : 'DELAY'}</Text>
+          <View style={[styles.statusBadge, serverState === 'ready' ? styles.statusReady : styles.statusSlow]}>
+            <View style={[styles.statusDot, serverState === 'ready' ? styles.dotReady : styles.dotSlow]} />
+            <Text style={styles.statusText}>{serverState === 'ready' ? 'ONLINE' : 'DELAY'}</Text>
           </View>
         </View>
 
+        {/* Hero Card */}
         <LinearGradient
-          colors={['rgba(124,92,255,0.24)', 'rgba(16,21,34,0.96)']}
+          colors={['rgba(0,234,255,0.12)', 'rgba(10,15,30,0.98)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
         >
-          <View style={styles.heroTopRow}>
-            <View style={styles.identityRow}>
-              <View style={styles.identitySeal}>
-                <Ionicons name="flash" size={24} color={mobileTheme.background} />
-              </View>
-              <View style={styles.identityCopy}>
-                <Text style={styles.identityTag}>ACTIVE HUNTER</Text>
-                <Text style={styles.identityName}>{hunterName}</Text>
-                <Text style={styles.identityLevel}>LEVEL {hunterLevel} SHADOW RUNNER</Text>
-              </View>
+          <View style={styles.heroTop}>
+            <View style={styles.heroAvatar}>
+              <Ionicons name="flash" size={28} color="#050914" />
             </View>
-            <View style={styles.rankPlate}>
-              <Text style={styles.rankPlateLabel}>RANK</Text>
-              <Text style={styles.rankPlateValue}>{hunterLevel >= 25 ? 'MONARCH' : hunterLevel >= 10 ? 'A-CLASS' : 'RISING'}</Text>
+            <View style={styles.heroInfo}>
+              <Text style={styles.heroTag}>ACTIVE HUNTER</Text>
+              <Text style={styles.heroName}>{hunterName}</Text>
+              <Text style={styles.heroLevel}>Level {hunterLevel}</Text>
+            </View>
+            <View style={styles.rankBadge}>
+              <Text style={styles.rankLabel}>RANK</Text>
+              <Text style={styles.rankValue}>{hunterLevel >= 25 ? 'MONARCH' : hunterLevel >= 10 ? 'A-CLASS' : 'RISING'}</Text>
             </View>
           </View>
 
-          <View style={styles.readoutRow}>
-            <View style={styles.readoutTile}>
-              <Text style={styles.readoutLabel}>STREAK</Text>
-              <Text style={styles.readoutValue}>{currentStreak}D</Text>
+          {/* Stats Row */}
+          <View style={styles.statsRow}>
+            <View style={styles.statTile}>
+              <Text style={styles.statLabel}>STREAK</Text>
+              <Text style={styles.statValue}>{currentStreak}D</Text>
             </View>
-            <View style={styles.readoutTile}>
-              <Text style={styles.readoutLabel}>CLEAR RATE</Text>
-              <Text style={styles.readoutValue}>{completionRatio}%</Text>
+            <View style={styles.statTile}>
+              <Text style={styles.statLabel}>CLEAR</Text>
+              <Text style={styles.statValue}>{completionRatio}%</Text>
             </View>
-            <View style={styles.readoutTile}>
-              <Text style={styles.readoutLabel}>OPEN GATES</Text>
-              <Text style={styles.readoutValue}>{activeTasks.length}</Text>
+            <View style={styles.statTile}>
+              <Text style={styles.statLabel}>OPEN</Text>
+              <Text style={styles.statValue}>{activeTasks.length}</Text>
             </View>
           </View>
 
-          <View style={styles.progressContainer}>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>HP</Text>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: `${hpPercentage}%`, backgroundColor: '#ef4444' }]} />
-              </View>
-              <Text style={styles.progressValue}>{hpPercentage}%</Text>
+          {/* XP Bar */}
+          <View style={styles.xpRow}>
+            <Text style={styles.xpLabel}>XP</Text>
+            <View style={styles.xpBarBg}>
+              <View style={[styles.xpBarFill, { width: `${xpPercentage}%` }]} />
             </View>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>XP</Text>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: `${xpPercentage}%`, backgroundColor: mobileTheme.accent }]} />
-              </View>
-              <Text style={styles.progressValue}>{profile?.xp || auth?.xp || 0}</Text>
-            </View>
+            <Text style={styles.xpValue}>{profile?.xp || auth?.xp || 0}</Text>
           </View>
         </LinearGradient>
 
-        <View style={styles.gridRow}>
-          <View style={[styles.panel, styles.mainPanel]}>
-            <Text style={styles.panelLabel}>CURRENT OBJECTIVE</Text>
-            <Text style={styles.panelTitle}>{nextTask ? nextTask.title : 'No active gates detected.'}</Text>
-            <Text style={styles.panelBody}>
-              {nextTask
-                ? 'Clear this objective now to stabilize the sector and keep the streak alive.'
-                : 'The field is quiet. Issue a new quest and force the system to respond.'}
-            </Text>
-
-            <View style={styles.inlineStats}>
-              <View style={styles.inlineStat}>
-                <Text style={styles.inlineStatLabel}>COMPLETED</Text>
-                <Text style={styles.inlineStatValue}>{stats?.completedTasks || 0}</Text>
-              </View>
-              <View style={styles.inlineStat}>
-                <Text style={styles.inlineStatLabel}>TOTAL XP</Text>
-                <Text style={styles.inlineStatValue}>{stats?.totalXP || profile?.xp || auth?.xp || 0}</Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={styles.questButton}
-              onPress={() => navigation.navigate('Quests')}
-              accessibilityRole="button"
-            >
-              <Text style={styles.questButtonText}>{nextTask ? 'OPEN QUEST LOG' : 'CREATE FIRST QUEST'}</Text>
-              <Ionicons name="arrow-forward" size={16} color={mobileTheme.text} />
-            </TouchableOpacity>
+        {/* Next Objective */}
+        <View style={styles.sectionLabel}>
+          <Text style={styles.sectionTitle}>NEXT OBJECTIVE</Text>
+        </View>
+        <View style={styles.objectiveCard}>
+          <View style={styles.objectiveIcon}>
+            <Ionicons name="flag" size={20} color={mobileTheme.accent} />
           </View>
-
-          <View style={styles.sideColumn}>
-            <View style={styles.statTile}>
-              <Text style={styles.statLabel}>STREAK PRESSURE</Text>
-              <Text style={styles.statValue}>{currentStreak > 0 ? 'ONLINE' : 'IDLE'}</Text>
-              <Text style={styles.statBody}>One finished task keeps the system awake for tomorrow.</Text>
-            </View>
-            <View style={styles.statTile}>
-              <Text style={styles.statLabel}>NEXT REWARD</Text>
-              <Text style={styles.statValue}>{Math.max(100 - ((profile?.xp || auth?.xp || 0) % 100), 0)} XP</Text>
-              <Text style={styles.statBody}>Needed to push the next visible level threshold.</Text>
-            </View>
+          <View style={styles.objectiveInfo}>
+            <Text style={styles.objectiveTitle}>{nextTask ? nextTask.title : 'No active quests'}</Text>
+            <Text style={styles.objectiveDesc}>
+              {nextTask ? 'Clear this to keep your streak alive.' : 'Create a quest to get started.'}
+            </Text>
           </View>
         </View>
-      </ScrollView>
 
-      <TouchableOpacity 
-        style={styles.fab}
-        onPress={() => navigation.navigate('Quests')}
-        accessibilityRole="button"
-      >
-        <Ionicons name="add" size={32} color="#fff" />
-      </TouchableOpacity>
+        {/* Quick Stats */}
+        <View style={styles.quickStats}>
+          <View style={styles.quickTile}>
+            <Ionicons name="checkmark-circle" size={20} color={mobileTheme.success} />
+            <Text style={styles.quickValue}>{stats?.completedTasks || 0}</Text>
+            <Text style={styles.quickLabel}>COMPLETED</Text>
+          </View>
+          <View style={styles.quickTile}>
+            <Ionicons name="sparkles" size={20} color={mobileTheme.accent} />
+            <Text style={styles.quickValue}>{stats?.totalXP || profile?.xp || auth?.xp || 0}</Text>
+            <Text style={styles.quickLabel}>TOTAL XP</Text>
+          </View>
+          <View style={styles.quickTile}>
+            <Ionicons name="trophy" size={20} color={mobileTheme.gold} />
+            <Text style={styles.quickValue}>{profile?.badgesEarned || stats?.badgesEarned || 0}</Text>
+            <Text style={styles.quickLabel}>BADGES</Text>
+          </View>
+        </View>
+
+        {/* Action Buttons */}
+        <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.navigate('Quests')}>
+          <Ionicons name="list" size={18} color="#050914" />
+          <Text style={styles.primaryBtnText}>OPEN QUEST LOG</Text>
+        </TouchableOpacity>
+
+        <View style={styles.secondaryRow}>
+          <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.navigate('Gates')}>
+            <Ionicons name="planet" size={16} color={mobileTheme.accent} />
+            <Text style={styles.secondaryBtnText}>GATES</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.navigate('DailyQuests')}>
+            <Ionicons name="today" size={16} color={mobileTheme.accent} />
+            <Text style={styles.secondaryBtnText}>DAILY</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: mobileTheme.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 100, // Extra padding for bottom tabs & FAB
-    gap: 20,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  headerCaption: {
-    marginTop: 4,
-    color: mobileTheme.textDim,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
-  },
-  headerStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: mobileTheme.panelSoft,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  headerStatusText: {
-    color: mobileTheme.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-  },
-  logoText: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: mobileTheme.text,
-    letterSpacing: 2,
-    fontFamily: 'System',
-  },
-  heroCard: {
-    borderRadius: 24,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: mobileTheme.border,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 14,
-  },
-  identityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    flex: 1,
-  },
-  identitySeal: {
-    height: 56,
-    width: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: mobileTheme.accent,
-  },
-  identityCopy: {
-    flex: 1,
-  },
-  identityTag: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
-  },
-  identityName: {
-    color: mobileTheme.text,
-    fontSize: 24,
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  identityLevel: {
-    color: mobileTheme.accent,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    marginTop: 4,
-  },
-  rankPlate: {
-    minWidth: 86,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    alignItems: 'flex-end',
-  },
-  rankPlateLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-  },
-  rankPlateValue: {
-    marginTop: 6,
-    color: mobileTheme.text,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  readoutRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
-    marginBottom: 18,
-  },
-  readoutTile: {
-    flex: 1,
-    minHeight: 72,
-    borderRadius: 16,
-    padding: 12,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  readoutLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  readoutValue: {
-    marginTop: 10,
-    color: mobileTheme.text,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  progressContainer: {
-    gap: 12,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  progressLabel: {
-    color: mobileTheme.textMuted,
-    fontSize: 12,
-    fontWeight: 'bold',
-    width: 20,
-  },
-  progressBarBg: {
-    flex: 1,
-    height: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  progressValue: {
-    color: mobileTheme.text,
-    fontSize: 12,
-    fontWeight: 'bold',
-    width: 35,
-    textAlign: 'right',
-  },
-  healthDot: {
-    height: 10,
-    width: 10,
-    borderRadius: 5,
-  },
-  healthDotReady: { backgroundColor: mobileTheme.success },
-  healthDotSlow: { backgroundColor: mobileTheme.warning },
-  gridRow: {
-    gap: 14,
-  },
-  panel: {
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-    backgroundColor: mobileTheme.backgroundElevated,
-    gap: 12,
-  },
-  mainPanel: {
-    paddingBottom: 18,
-  },
-  panelLabel: {
-    color: mobileTheme.accent,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
-  panelTitle: {
-    color: mobileTheme.text,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  panelBody: {
-    color: mobileTheme.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  inlineStats: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 10,
-  },
-  inlineStat: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    backgroundColor: mobileTheme.blackGlass,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  inlineStatLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  inlineStatValue: {
-    marginTop: 8,
-    color: mobileTheme.text,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  sideColumn: {
-    gap: 14,
-  },
-  statTile: {
-    borderRadius: 12,
-    padding: 16,
-    backgroundColor: mobileTheme.blackGlass,
-    borderWidth: 1,
-    borderColor: mobileTheme.borderSoft,
-  },
-  statLabel: {
-    color: mobileTheme.textDim,
-    fontSize: 10,
-    fontWeight: 'bold',
-    letterSpacing: 1,
-    marginBottom: 5,
-  },
-  statValue: {
-    color: mobileTheme.text,
-    fontSize: 22,
-    fontWeight: '900',
-    marginTop: 8,
-  },
-  statBody: {
-    marginTop: 8,
-    color: mobileTheme.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  questButton: {
-    marginTop: 8,
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: mobileTheme.accent,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  questButtonText: {
-    color: mobileTheme.text,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 90, // Above the 65px tab bar
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: mobileTheme.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: mobileTheme.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-})
+  safeArea: { flex: 1, backgroundColor: mobileTheme.background },
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 32, gap: 18 },
 
-// aria-label
+  // Header
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  logoText: { fontSize: 22, fontWeight: '900', color: mobileTheme.text, letterSpacing: 2 },
+  headerCaption: { marginTop: 2, color: mobileTheme.textDim, fontSize: 10, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase' },
+  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1 },
+  statusReady: { borderColor: 'rgba(0,255,157,0.2)', backgroundColor: 'rgba(0,255,157,0.08)' },
+  statusSlow: { borderColor: 'rgba(255,215,0,0.2)', backgroundColor: 'rgba(255,215,0,0.08)' },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  dotReady: { backgroundColor: mobileTheme.success },
+  dotSlow: { backgroundColor: mobileTheme.warning },
+  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+
+  // Hero
+  heroCard: { borderRadius: 20, padding: 18, borderWidth: 1, borderColor: mobileTheme.border, gap: 16 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroAvatar: { width: 52, height: 52, borderRadius: 16, backgroundColor: mobileTheme.accent, alignItems: 'center', justifyContent: 'center' },
+  heroInfo: { flex: 1 },
+  heroTag: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 1.8, textTransform: 'uppercase' },
+  heroName: { color: mobileTheme.text, fontSize: 20, fontWeight: '900', marginTop: 2 },
+  heroLevel: { color: mobileTheme.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 2 },
+  rankBadge: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: mobileTheme.borderSoft, alignItems: 'center' },
+  rankLabel: { color: mobileTheme.textDim, fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  rankValue: { color: mobileTheme.text, fontSize: 11, fontWeight: '900', marginTop: 3, letterSpacing: 0.5 },
+
+  // Stats
+  statsRow: { flexDirection: 'row', gap: 8 },
+  statTile: { flex: 1, borderRadius: 14, padding: 12, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: mobileTheme.borderSoft },
+  statLabel: { color: mobileTheme.textDim, fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  statValue: { color: mobileTheme.text, fontSize: 20, fontWeight: '900', marginTop: 6 },
+
+  // XP Bar
+  xpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  xpLabel: { color: mobileTheme.textMuted, fontSize: 11, fontWeight: '700', width: 22 },
+  xpBarBg: { flex: 1, height: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' },
+  xpBarFill: { height: '100%', backgroundColor: mobileTheme.accent, borderRadius: 3 },
+  xpValue: { color: mobileTheme.text, fontSize: 11, fontWeight: '700', width: 35, textAlign: 'right' },
+
+  // Section
+  sectionLabel: { marginLeft: 2 },
+  sectionTitle: { color: mobileTheme.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+
+  // Objective
+  objectiveCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: mobileTheme.panel, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: mobileTheme.borderSoft, gap: 14 },
+  objectiveIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: mobileTheme.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: mobileTheme.border },
+  objectiveInfo: { flex: 1 },
+  objectiveTitle: { color: mobileTheme.text, fontSize: 15, fontWeight: '800' },
+  objectiveDesc: { color: mobileTheme.textMuted, fontSize: 12, marginTop: 3, lineHeight: 17 },
+
+  // Quick Stats
+  quickStats: { flexDirection: 'row', gap: 8 },
+  quickTile: { flex: 1, backgroundColor: mobileTheme.panelSoft, borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: mobileTheme.borderSoft, gap: 6 },
+  quickValue: { color: mobileTheme.text, fontSize: 16, fontWeight: '900' },
+  quickLabel: { color: mobileTheme.textDim, fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+
+  // Buttons
+  primaryBtn: { backgroundColor: mobileTheme.accent, borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  primaryBtnText: { color: '#050914', fontSize: 12, fontWeight: '900', letterSpacing: 1.2 },
+  secondaryRow: { flexDirection: 'row', gap: 10 },
+  secondaryBtn: { flex: 1, backgroundColor: mobileTheme.accentSoft, borderRadius: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: mobileTheme.border },
+  secondaryBtnText: { color: mobileTheme.accent, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+})

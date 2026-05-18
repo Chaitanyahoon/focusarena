@@ -90,8 +90,7 @@ export enum TaskCategory {
     Work = 1,
     Fitness = 2,
     Personal = 3,
-    Learning = 4,
-    Note = 5
+    Learning = 4
 }
 
 export enum TaskDifficulty {

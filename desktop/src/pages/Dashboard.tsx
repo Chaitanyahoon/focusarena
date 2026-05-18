@@ -23,8 +23,12 @@ import {
 } from '@heroicons/react/24/solid'
 import { useTimerStore } from '../stores/timerStore'
 
-// IPC helper
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+interface LocalNote {
+    id: string
+    text: string
+    createdAt: string
+}
+
 const ipcRenderer = (window as any).electron ? (window as any).electron.ipcRenderer : { send: () => console.warn('IPC not available') }
 
 const THEMES = [
@@ -97,6 +101,7 @@ const THEMES = [
 export default function Dashboard() {
     const { user, logout } = useAuthStore()
     const [tasks, setTasks] = useState<Task[]>([])
+    const [localNotes, setLocalNotes] = useState<LocalNote[]>([])
     const [newItemTitle, setNewItemTitle] = useState('')
     const [isMiniMode, setIsMiniMode] = useState(false)
     const [activeTab, setActiveTab] = useState<'quests' | 'notes'>('quests')
@@ -107,6 +112,13 @@ export default function Dashboard() {
     const [userRank, setUserRank] = useState<number | string>('?')
     const [showLeaderboard, setShowLeaderboard] = useState(false)
     const [newBadge, setNewBadge] = useState<string | null>(null)
+
+    useEffect(() => {
+        const saved = localStorage.getItem('desktopNotes')
+        if (saved) {
+            try { setLocalNotes(JSON.parse(saved)) } catch {}
+        }
+    }, [])
 
     useEffect(() => {
         localStorage.setItem('stealthMode', stealthMode.toString())
@@ -178,15 +190,25 @@ export default function Dashboard() {
         if (!newItemTitle.trim()) return
 
         try {
-            const isNote = activeTab === 'notes'
-            await taskAPI.create({
-                title: newItemTitle,
-                category: isNote ? TaskCategory.Note : TaskCategory.Personal,
-                difficulty: 1,
-                recurrence: 0
-            })
+            if (activeTab === 'notes') {
+                const note: LocalNote = {
+                    id: Date.now().toString(),
+                    text: newItemTitle.trim(),
+                    createdAt: new Date().toISOString()
+                }
+                const updated = [note, ...localNotes]
+                setLocalNotes(updated)
+                localStorage.setItem('desktopNotes', JSON.stringify(updated))
+            } else {
+                await taskAPI.create({
+                    title: newItemTitle,
+                    category: TaskCategory.Personal,
+                    difficulty: 1,
+                    recurrence: 0
+                })
+                fetchTasks()
+            }
             setNewItemTitle('')
-            fetchTasks()
         } catch (error) {
             console.error('Failed to save', error)
         }
@@ -213,33 +235,34 @@ export default function Dashboard() {
 
     const handleDelete = useCallback(async (id: number) => {
         try {
-            await taskAPI.delete(id)
-            setTasks(prev => prev.filter(t => t.id !== id))
+            if (activeTab === 'notes') {
+                const updated = localNotes.filter(n => n.id !== id.toString())
+                setLocalNotes(updated)
+                localStorage.setItem('desktopNotes', JSON.stringify(updated))
+            } else {
+                await taskAPI.delete(id)
+                setTasks(prev => prev.filter(t => t.id !== id))
+            }
         } catch (error) {
             console.error('Failed delete', error)
         }
-    }, [])
+    }, [activeTab, localNotes])
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    const filteredItems = tasks.filter(t => {
-        if (activeTab === 'notes') {
-            return t.category === TaskCategory.Note
-        } else {
-            if (t.category === TaskCategory.Note) return false
-            
-            // Daily Reset: if it's a quest and it's done, only show it if completed today
+    const filteredItems = activeTab === 'notes'
+        ? localNotes.map(n => ({ id: parseInt(n.id), title: n.text, category: 99 as TaskCategory, status: TaskStatus.Todo, xpReward: 0, createdAt: n.createdAt, description: undefined, completedAt: undefined, dueDate: undefined, recurrence: undefined, recurrenceInterval: undefined, isGuildTask: undefined, guildRaidId: undefined, taskId: undefined, userId: 0 }))
+        : tasks.filter(t => {
             if (t.status === TaskStatus.Done && t.completedAt) {
                 const d = new Date(t.completedAt)
                 d.setHours(0, 0, 0, 0)
                 return d.getTime() === today.getTime()
             }
             return true
-        }
-    })
+        })
 
-    const activeTasks = tasks.filter(t => t.category !== TaskCategory.Note && t.status !== TaskStatus.Done)
+    const activeTasks = tasks.filter(t => t.status !== TaskStatus.Done)
     const todoCount = activeTasks.length
     const nextTask = activeTasks[0]
     const sessionsToday = totalSessions

@@ -19,12 +19,7 @@ interface GuildMessage {
   isMe: boolean
 }
 
-interface GuildChatScreenProps {
-  route: { params: { guildId: number; guildName: string } }
-  navigation: any
-}
-
-export default function GuildChatScreen({ route, navigation }: GuildChatScreenProps) {
+export default function GuildChatScreen({ route, navigation }: any) {
   const { guildId, guildName } = route.params
   const { auth } = useAppStore()
   const myId = auth?.userId || 0
