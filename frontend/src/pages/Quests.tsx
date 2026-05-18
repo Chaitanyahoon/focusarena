@@ -4,15 +4,12 @@ import { useAuthStore } from '../stores/authStore'
 import { PlusIcon, CheckIcon, TrashIcon, ClockIcon, ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
 import { TaskStatus, TaskDifficulty, TaskCategory, CreateTaskDto, RecurrenceType } from '../types'
 import toast from 'react-hot-toast'
-import RewardReveal from '../components/effects/RewardReveal'
-import SystemEmptyState from '../components/shared/SystemEmptyState'
 
 export default function Quests() {
     const { tasks, fetchTasks, createTask, completeTask, deleteTask, isLoading } = useTaskStore()
     const { user } = useAuthStore()
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [isCompleting, setIsCompleting] = useState<number | null>(null)
-    const [rewardReveal, setRewardReveal] = useState<{ title: string; xp: number; gold: number } | null>(null)
 
     // New Task Form State
     const [newTask, setNewTask] = useState<CreateTaskDto>({
@@ -61,11 +58,6 @@ export default function Quests() {
             const result = await completeTask(id)
             const xpGained = result.xpGained || 0
             toast.success(`QUEST COMPLETE! +${xpGained} XP`)
-            setRewardReveal({
-                title: 'Quest complete',
-                xp: xpGained,
-                gold: Math.max(10, Math.floor(xpGained / 2))
-            })
 
             // Trigger a level up check or refresh profile if needed
             // (The store handles basic task list updates)
@@ -78,18 +70,7 @@ export default function Quests() {
 
     // Group tasks by status
     const pendingTasks = tasks.filter(t => t.status !== TaskStatus.Done)
-    
-    // Filter completed tasks to only show today's completions
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    
-    const completedTasks = tasks.filter(t => {
-        if (t.status !== TaskStatus.Done) return false
-        if (!t.completedAt) return true // Show if date is missing
-        const completedDate = new Date(t.completedAt)
-        completedDate.setHours(0, 0, 0, 0)
-        return completedDate.getTime() === today.getTime()
-    })
+    const completedTasks = tasks.filter(t => t.status === TaskStatus.Done)
 
     // render difficulty badge
     const renderDifficulty = (diff: TaskDifficulty) => {
@@ -128,23 +109,11 @@ export default function Quests() {
                 </h2>
 
                 {isLoading ? (
-                    <div className="system-card rounded-2xl p-8 text-center text-blue-500/50 font-mono animate-pulse">
-                        Scanning quest contracts...
-                    </div>
+                    <div className="text-blue-500/50 font-mono animate-pulse">Scanning for quests...</div>
                 ) : pendingTasks.length === 0 ? (
-                    <SystemEmptyState
-                        eyebrow="Quest log empty"
-                        title="No active contracts."
-                        description="The System cannot reward idle intent. Create one concrete objective and give today a win condition."
-                        action={
-                            <button
-                                onClick={() => setIsModalOpen(true)}
-                                className="system-button system-button-primary px-5 py-3 text-xs"
-                            >
-                                Generate quest
-                            </button>
-                        }
-                    />
+                    <div className="p-8 border border-dashed border-gray-800 text-gray-600 text-center font-mono">
+                        NO ACTIVE QUESTS DETECTED.
+                    </div>
                 ) : (
                     <div className="grid gap-4">
                         {pendingTasks.map(task => (
@@ -164,7 +133,7 @@ export default function Quests() {
                                                 </span>
                                             )}
                                             {task.recurrence !== undefined && task.recurrence !== RecurrenceType.None && (
-                                                <span className="text-xs text-teal-400 flex items-center gap-1 border border-teal-500/30 px-1 rounded">
+                                                <span className="text-xs text-purple-400 flex items-center gap-1 border border-purple-500/30 px-1 rounded">
                                                     <ArrowPathIcon className="w-3 h-3" />
                                                     {RecurrenceType[task.recurrence]}
                                                 </span>
@@ -217,43 +186,22 @@ export default function Quests() {
 
             {/* Completed Logs */}
             <div className="opacity-60">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-lg text-gray-500 font-display font-bold tracking-widest">
-                        TODAY'S COMPLETIONS
-                    </h2>
-                    {completedTasks.length > 0 && (
-                        <span className="text-xs font-mono text-green-500/50">
-                            {completedTasks.reduce((acc, curr) => acc + curr.xpReward, 0)} XP TOTAL
-                        </span>
-                    )}
-                </div>
+                <h2 className="text-lg text-gray-500 font-display font-bold tracking-widest mb-4">
+                    COMPLETION LOG
+                </h2>
                 <div className="grid gap-2">
-                    {completedTasks.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-gray-800 bg-black/20 p-4 text-center text-xs font-mono uppercase tracking-[0.18em] text-gray-600">
-                            No cleared contracts yet today.
-                        </div>
-                    ) : (
-                        completedTasks.map(task => (
-                            <div key={task.id} className="group flex justify-between items-center bg-[#050914] border border-gray-800 p-3 px-6 hover:border-gray-600 transition-colors">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-2 h-2 bg-green-500 rounded-full group-hover:shadow-[0_0_10px_rgba(34,197,94,0.5)] transition-shadow"></div>
-                                    <span className="text-gray-400 line-through decoration-gray-600 group-hover:text-gray-300 transition-colors">{task.title}</span>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                    <span className="text-green-500/50 font-mono text-sm group-hover:text-green-400/80 transition-colors">+{task.xpReward} XP</span>
-                                    <button 
-                                        onClick={() => deleteTask(task.id)}
-                                        className="text-gray-700 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
-                                        title="Delete Log Entry"
-                                    >
-                                        <TrashIcon className="w-4 h-4" />
-                                    </button>
-                                </div>
+                    {completedTasks.map(task => (
+                        <div key={task.id} className="flex justify-between items-center bg-[#050914] border border-gray-800 p-3 px-6">
+                            <div className="flex items-center gap-4">
+                                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <span className="text-gray-400 line-through decoration-gray-600">{task.title}</span>
                             </div>
-                        ))
-                    )}
+                            <span className="text-green-500/50 font-mono text-sm">+{task.xpReward} XP</span>
+                        </div>
+                    ))}
                 </div>
             </div>
+
             {/* NEW QUEST MODAL */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -371,16 +319,6 @@ export default function Quests() {
                     </div>
                 </div>
             )}
-
-            <RewardReveal
-                isOpen={rewardReveal !== null}
-                title={rewardReveal?.title ?? ''}
-                subtitle="The quest log recorded your win. Keep the chain hot while the reward is fresh."
-                xp={rewardReveal?.xp}
-                gold={rewardReveal?.gold}
-                tone="green"
-                onClose={() => setRewardReveal(null)}
-            />
 
         </div>
     )

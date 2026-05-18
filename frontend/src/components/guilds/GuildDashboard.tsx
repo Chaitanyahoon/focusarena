@@ -108,7 +108,7 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
             } else {
                 const member = guild.members.find(m => m.userId === userId);
                 const name = member?.user.name || "A member";
-                toast(`${name} left the guild.`);
+                toast(`${name} left the guild.`, { icon: 'ℹ️' });
                 loadGuild();
             }
         };
@@ -194,7 +194,7 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                                 </span>
                                 {guild.isPrivate && (
                                     <span className="text-xs font-mono text-system-gold bg-system-gold/10 px-2 py-0.5 rounded border border-system-gold/20">
-                                        PRIVATE
+                                        🔒 PRIVATE
                                     </span>
                                 )}
                                 {isLeader && (
@@ -240,7 +240,7 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                             <p className="text-gray-400 text-sm mb-6">Start a new Guild Raid to collaborate on a project and earn massive XP.</p>
                             <button
                                 onClick={() => setIsStartRaidOpen(true)}
-                                className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-500 hover:to-teal-400 text-white px-6 py-3 rounded-xl font-black tracking-wider transition-all shadow-lg shadow-teal-900/30 hover:scale-105"
+                                className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white px-6 py-3 rounded-xl font-black tracking-wider transition-all shadow-lg shadow-purple-900/30 hover:scale-105"
                             >
                                 <PlayIcon className="w-5 h-5" />
                                 INITIATE PROJECT RAID
@@ -300,7 +300,7 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                                                 {member.user.name}
                                                 {member.role === GuildRole.Leader && (
                                                     <span className="text-[9px] bg-system-gold/15 text-system-gold px-1.5 py-0.5 rounded font-mono font-bold border border-system-gold/20">
-                                                        LEADER
+                                                        👑 LEADER
                                                     </span>
                                                 )}
                                                 {member.role === GuildRole.Officer && (
@@ -362,7 +362,7 @@ export default function GuildDashboard({ guildId, onLeave }: Props) {
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-gray-500 font-mono text-xs">Access</span>
-                                <span className={guild.isPrivate ? 'text-system-gold' : 'text-system-green'}>{guild.isPrivate ? 'Private' : 'Public'}</span>
+                                <span className={guild.isPrivate ? 'text-system-gold' : 'text-system-green'}>{guild.isPrivate ? '🔒 Private' : '🌐 Public'}</span>
                             </div>
                         </div>
                     </div>

@@ -24,8 +24,6 @@ export interface Gate {
     bossName: string
     type: string
     rank: GateRank
-    requiredLevel: number
-    recommendedPartySize: number
     status: GateStatus
     createdAt: string
     deadline?: string
@@ -57,11 +55,6 @@ export const gateAPI = {
 
     createGate: async (data: CreateGateDto): Promise<Gate> => {
         const response = await api.post<Gate>('/gates', data)
-        return response.data
-    },
-
-    createProceduralGate: async (rank: GateRank = GateRank.C): Promise<Gate> => {
-        const response = await api.post<Gate>(`/gates/procedural?rank=${rank}`)
         return response.data
     },
 

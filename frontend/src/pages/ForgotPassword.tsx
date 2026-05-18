@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { authAPI } from '../services/api';
+import { api } from '../services/api';
 import { toast } from 'react-hot-toast';
 import { EnvelopeIcon } from '@heroicons/react/24/outline';
+import emailjs from '@emailjs/browser';
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState('');
@@ -14,12 +15,45 @@ export default function ForgotPassword() {
         setIsLoading(true);
 
         try {
-            const response = await authAPI.requestPasswordReset(email);
-            toast.success(response.message || 'If that email exists, a reset link has been sent.');
-            setEmailSent(true);
+            // 1. Request token from backend
+            const response = await api.post('/auth/request-password-reset', { email });
+
+            // 2. If successful, backend returns token (DEMO MODE)
+            if (response.data.token) {
+                const resetLink = `${window.location.origin}/reset-password?token=${response.data.token}`;
+
+                // 3. Send email via EmailJS
+                // SERVICE ID: service_jemwzc1
+                // TEMPLATE ID: You need to create this in EmailJS dashboard
+                // PUBLIC KEY: You need to get this from Account > API Keys
+
+                try {
+                    await emailjs.send(
+                        'service_jemwzc1',
+                        'template_af0erue', // ✅ Configured
+                        {
+                            to_email: email,
+                            reset_link: resetLink,
+                            reply_to: 'support@focusarena.io'
+                        },
+                        'oj27ybVSh1kjvSPzV' // ✅ Configured
+                    );
+
+                    // Email sent successfully
+                    toast.success('Reset link sent to your email!');
+                    setEmailSent(true);
+                } catch (emailError) {
+                    console.error("EmailJS Error:", emailError);
+                    toast.error("Failed to send email. Check console.");
+                }
+            } else {
+                toast.success(response.data.message);
+                setEmailSent(true);
+            }
         } catch (error) {
             console.error(error);
-            toast.error('Unable to start password reset right now.');
+            setEmailSent(true);
+            toast.success('If that email exists, a reset link has been sent.');
         } finally {
             setIsLoading(false);
         }
@@ -30,9 +64,9 @@ export default function ForgotPassword() {
             <div className="min-h-screen bg-gradient-to-br from-[#020408] via-[#0a1120] to-[#020408] flex items-center justify-center p-4">
                 <div className="w-full max-w-md">
                     <div className="text-center mb-8">
-                        <h2 className="text-3xl md:text-4xl font-bold font-rajdhani tracking-widest text-white mb-2">
+                        <h1 className="text-3xl md:text-4xl font-bold font-rajdhani tracking-widest text-white mb-2">
                             CHECK YOUR EMAIL
-                        </h2>
+                        </h1>
                         <p className="text-sm text-gray-400 font-mono">Recovery Link Dispatched</p>
                     </div>
 
@@ -91,12 +125,12 @@ export default function ForgotPassword() {
                         disabled={isLoading}
                         className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-widest transition-all disabled:opacity-50 text-sm mb-4"
                     >
-                        {isLoading ? 'PROCESSING...' : 'SEND RESET LINK'}
+                        {isLoading ? 'PROCESSING...' : '✉️ SEND RESET LINK'}
                     </button>
 
                     <div className="text-center">
                         <Link to="/login" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                            Back to Login
+                            ← Back to Login
                         </Link>
                     </div>
                 </form>

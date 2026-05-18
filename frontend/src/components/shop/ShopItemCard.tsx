@@ -11,7 +11,7 @@ interface Props {
 
 const THEME_COLORS: Record<string, string> = {
     red: 'bg-red-600 text-red-600',
-    teal: 'bg-teal-600 text-teal-600',
+    purple: 'bg-purple-600 text-purple-600',
     gold: 'bg-yellow-500 text-yellow-500',
     green: 'bg-emerald-500 text-emerald-500',
     orange: 'bg-orange-500 text-orange-500',
@@ -40,7 +40,7 @@ export default function ShopItemCard({ item, userGold, onPurchase, isOwned = fal
 
     const handleBuy = async () => {
         if (isOwned) {
-            toast('You already own this item.');
+            toast('You already own this!', { icon: '✅' });
             return;
         }
         if (!canAfford) {
@@ -82,9 +82,7 @@ export default function ShopItemCard({ item, userGold, onPurchase, isOwned = fal
                 ) : item.imageUrl ? (
                     <img src={item.imageUrl} alt={item.name} className="w-16 h-16 object-contain filter drop-shadow-[0_0_5px_rgba(var(--color-system-blue-rgb),0.8)]" />
                 ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-system-blue/20 bg-system-blue/5 text-[10px] font-mono uppercase tracking-[0.18em] text-system-blue/70">
-                        Item
-                    </div>
+                    <div className="text-4xl">📦</div> // Fallback for non-theme items with no image
                 )}
             </div>
 
@@ -93,8 +91,7 @@ export default function ShopItemCard({ item, userGold, onPurchase, isOwned = fal
 
             <div className="mt-auto w-full">
                 <div className="text-system-gold font-bold mb-2 flex items-center justify-center gap-1 font-mono">
-                    <span className="text-[10px] uppercase tracking-[0.18em] text-yellow-400/60">Cost</span>
-                    <span>{item.price} G</span>
+                    <span>💰</span> {item.price} G
                 </div>
 
                 <button
@@ -109,11 +106,9 @@ export default function ShopItemCard({ item, userGold, onPurchase, isOwned = fal
                         }
                     `}
                 >
-                    {isOwned ? 'Owned' : isLoading ? 'Processing...' : canAfford ? 'Purchase' : 'Need Gold'}
+                    {isOwned ? '✓ Owned' : isLoading ? 'Processing...' : canAfford ? 'Purchase' : 'Need Gold'}
                 </button>
             </div>
         </div>
     );
 }
-
-// aria-label

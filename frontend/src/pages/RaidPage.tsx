@@ -32,12 +32,12 @@ const RANK_ATMOSPHERE: Record<number, { bg: string; particle: string; aura: stri
     0: { bg: 'from-gray-900/50 to-gray-950', particle: 'bg-gray-500', aura: 'shadow-[0_0_60px_rgba(156,163,175,0.15)]', label: 'E-RANK DUNGEON' },
     1: { bg: 'from-green-950/40 to-gray-950', particle: 'bg-green-500', aura: 'shadow-[0_0_60px_rgba(74,222,128,0.15)]', label: 'D-RANK DUNGEON' },
     2: { bg: 'from-blue-950/40 to-gray-950', particle: 'bg-blue-500', aura: 'shadow-[0_0_80px_rgba(96,165,250,0.2)]', label: 'C-RANK DUNGEON' },
-    3: { bg: 'from-teal-950/40 to-gray-950', particle: 'bg-teal-500', aura: 'shadow-[0_0_80px_rgba(192,132,252,0.25)]', label: 'B-RANK DUNGEON' },
+    3: { bg: 'from-purple-950/40 to-gray-950', particle: 'bg-purple-500', aura: 'shadow-[0_0_80px_rgba(192,132,252,0.25)]', label: 'B-RANK DUNGEON' },
     4: { bg: 'from-red-950/40 to-gray-950', particle: 'bg-red-500', aura: 'shadow-[0_0_100px_rgba(248,113,113,0.3)]', label: 'A-RANK DUNGEON' },
     5: { bg: 'from-yellow-950/40 to-amber-950/30', particle: 'bg-yellow-500', aura: 'shadow-[0_0_120px_rgba(250,204,21,0.35)]', label: 'S-RANK DUNGEON' },
 };
 
-const RANK_TEXT_COLORS = ['text-gray-400', 'text-green-400', 'text-blue-400', 'text-teal-400', 'text-red-400', 'text-yellow-400'];
+const RANK_TEXT_COLORS = ['text-gray-400', 'text-green-400', 'text-blue-400', 'text-purple-400', 'text-red-400', 'text-yellow-400'];
 
 export default function RaidPage() {
     const { id } = useParams<{ id: string }>();
@@ -69,11 +69,11 @@ export default function RaidPage() {
     const handleTaskComplete = async (taskId: number) => {
         try {
             await taskAPI.complete(taskId);
-            toast.success("Monster defeated.");
+            toast.success("Monster defeated!", { icon: '⚔️' });
             loadGate();
 
             if (gate && gate.tasks.every(t => t.id === taskId || t.status === 2)) {
-                toast.success("DUNGEON CLEARED!", { duration: 5000 });
+                toast.success("DUNGEON CLEARED!", { duration: 5000, icon: '🏆' });
             }
         } catch {
             toast.error("Attack failed.");
@@ -84,7 +84,7 @@ export default function RaidPage() {
         if (!gate) return;
         try {
             await gateAPI.claimRewards(gate.id);
-            toast.success(`Rewards Claimed: ${gate.xpReward} XP, ${gate.goldReward} Gold!`);
+            toast.success(`Rewards Claimed: ${gate.xpReward} XP, ${gate.goldReward} Gold!`, { icon: '💰' });
             await fetchProfile();
             loadGate();
         } catch {
@@ -119,9 +119,9 @@ export default function RaidPage() {
     if (!gate) return (
         <div className="flex items-center justify-center h-full">
             <div className="text-center">
-                <p className="text-red-500 font-rajdhani text-xl mb-2">DUNGEON COLLAPSED</p>
+                <p className="text-red-500 font-rajdhani text-xl mb-2">⚠ DUNGEON COLLAPSED</p>
                 <button onClick={() => navigate('/gates')} className="text-blue-400 hover:text-blue-300 font-mono text-sm">
-                    Return to Gate Selection
+                    ← Return to Gate Selection
                 </button>
             </div>
         </div>
@@ -162,14 +162,6 @@ export default function RaidPage() {
                     {gate.description && <p className="text-gray-500 text-sm mt-1 max-w-md">{gate.description}</p>}
                 </div>
                 <div className="text-right bg-black/30 rounded-lg border border-gray-800/50 p-3">
-                    <div className="flex justify-end gap-2 mb-2">
-                        <span className="bg-blue-900/40 text-blue-300 text-[9px] px-1.5 py-0.5 rounded font-mono border border-blue-800/50">
-                            LV.{gate.requiredLevel || 1} REQ
-                        </span>
-                        <span className="bg-teal-900/40 text-teal-300 text-[9px] px-1.5 py-0.5 rounded font-mono border border-teal-800/50">
-                            {gate.recommendedPartySize || 1} PLAYER(S)
-                        </span>
-                    </div>
                     <div className="text-[10px] text-gray-500 font-mono mb-1">BOUNTY</div>
                     <div className="text-cyan-400 font-black font-rajdhani text-lg">{gate.xpReward.toLocaleString()} XP</div>
                     <div className="text-yellow-400 font-bold font-rajdhani">{gate.goldReward.toLocaleString()} G</div>
@@ -272,7 +264,7 @@ export default function RaidPage() {
                     <div className="flex-1 space-y-2.5 overflow-y-auto pr-1 custom-scrollbar">
                         {gate.tasks.length === 0 ? (
                             <div className="text-center py-16 border border-dashed border-gray-800/50 rounded-xl text-gray-600 bg-black/20">
-                                <div className="mx-auto mb-4 h-8 w-8 rounded-full border border-gray-700 bg-gray-800/20" />
+                                <div className="text-3xl mb-3">👻</div>
                                 <p className="font-rajdhani text-lg">No Encounters</p>
                                 <p className="text-xs font-mono mt-1">Add tasks to begin the battle</p>
                             </div>
@@ -298,7 +290,7 @@ export default function RaidPage() {
                                                     }`}
                                             >
                                                 {isDone ? (
-                                                    <span className="text-[10px] font-black font-mono">DONE</span>
+                                                    <span className="text-sm">✓</span>
                                                 ) : (
                                                     <span className="text-[10px] font-black font-mono">ATK</span>
                                                 )}
@@ -395,7 +387,7 @@ function AddTaskModal({ isOpen, onClose, gateId, onTaskAdded }: { isOpen: boolea
                 dueDate: undefined
             });
             await gateAPI.addTaskToGate(gateId, newTask.id);
-            toast.success("Encounter added.");
+            toast.success("Encounter added!", { icon: '👾' });
             reset();
             onTaskAdded();
             onClose();
@@ -444,14 +436,14 @@ function AddTaskModal({ isOpen, onClose, gateId, onTaskAdded }: { isOpen: boolea
                                     />
                                     <div className="grid grid-cols-2 gap-3">
                                         <select {...register('difficulty', { valueAsNumber: true })} className="bg-black/40 border border-gray-700/50 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all">
-                                            <option value={TaskDifficulty.Easy}>Easy</option>
-                                            <option value={TaskDifficulty.Medium}>Medium</option>
-                                            <option value={TaskDifficulty.Hard}>Hard</option>
+                                            <option value={TaskDifficulty.Easy}>⚡ Easy</option>
+                                            <option value={TaskDifficulty.Medium}>🔥 Medium</option>
+                                            <option value={TaskDifficulty.Hard}>💀 Hard</option>
                                         </select>
                                         <select {...register('category', { valueAsNumber: true })} className="bg-black/40 border border-gray-700/50 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all">
-                                            <option value={TaskCategory.Work}>Work</option>
-                                            <option value={TaskCategory.Personal}>Personal</option>
-                                            <option value={TaskCategory.Fitness}>Fitness</option>
+                                            <option value={TaskCategory.Work}>💼 Work</option>
+                                            <option value={TaskCategory.Personal}>🏠 Personal</option>
+                                            <option value={TaskCategory.Fitness}>💪 Fitness</option>
                                         </select>
                                     </div>
                                     <button
@@ -459,7 +451,7 @@ function AddTaskModal({ isOpen, onClose, gateId, onTaskAdded }: { isOpen: boolea
                                         disabled={isLoading}
                                         className="w-full py-3 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white rounded-lg font-bold tracking-wider transition-all disabled:opacity-50 shadow-lg shadow-red-900/30"
                                     >
-                                        {isLoading ? 'Summoning...' : 'SUMMON ENCOUNTER'}
+                                        {isLoading ? 'Summoning...' : '⚔️ SUMMON ENCOUNTER'}
                                     </button>
                                 </form>
                             </Dialog.Panel>
